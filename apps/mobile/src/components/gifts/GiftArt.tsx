@@ -4,7 +4,7 @@ import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Re
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { GOLD, metaFor } from './giftMeta';
 
-// Eight hand-built gifts on a 100 x 100 grid. Each one is a small object with a light source in the top left,
+// Nine hand-built gifts on a 100 x 100 grid. Each one is a small object with a light source in the top left,
 // so they read as jewels on black rather than stickers.
 
 function Grad({ id, stops, x2 = 1, y2 = 1 }: { id: string; stops: [number, string, number?][]; x2?: number; y2?: number }) {
@@ -158,6 +158,33 @@ function Trophy({ k }: { k: string }) {
   );
 }
 
+function GiftBox({ k }: { k: string }) {
+  return (
+    <>
+      <Defs>
+        <Grad id={`${k}b`} stops={[[0, '#5C86FF'], [0.55, '#2447C9'], [1, '#12236B']]} />
+        <Grad id={`${k}l`} stops={[[0, '#7FA0FF'], [1, '#2B4FD6']]} x2={0} y2={1} />
+        <Grad id={`${k}s`} stops={[[0, '#FFFFFF'], [0.5, '#D5DAE8'], [1, '#8E97B0']]} x2={1} y2={0} />
+        <Radial id={`${k}k`} stops={[[0, '#FFFFFF'], [1, '#B9C1D6']]} />
+      </Defs>
+      <Ellipse cx={50} cy={92} rx={34} ry={4.500} fill="#000" opacity={0.35} />
+      <Rect x={16} y={44} width={68} height={46} rx={6} fill={`url(#${k}b)`} />
+      <Path d="M16 44h26v46H22a6 6 0 0 1-6-6Z" fill="#fff" opacity={0.14} />
+      <Rect x={43} y={44} width={14} height={46} fill={`url(#${k}s)`} />
+      <Rect x={10} y={32} width={80} height={16} rx={5} fill={`url(#${k}l)`} />
+      <Rect x={10} y={32} width={80} height={3.500} rx={1.750} fill="#fff" opacity={0.5} />
+      <Rect x={43} y={32} width={14} height={16} fill={`url(#${k}s)`} />
+      <Path d="M50 32C40 14 22 14 24 24c2 8 18 8 26 8Z" fill={`url(#${k}s)`} />
+      <Path d="M50 32C60 14 78 14 76 24c-2 8-18 8-26 8Z" fill={`url(#${k}s)`} />
+      <Path d="M50 32C42 20 30 19 30 24c0 4 10 6 20 8Z" fill="#fff" opacity={0.55} />
+      <Path d="M50 32C58 24 68 22 70 25" stroke="#8E97B0" strokeWidth={1.200} fill="none" opacity={0.7} />
+      <Circle cx={50} cy={31} r={6} fill={`url(#${k}k)`} />
+      <Circle cx={48.200} cy={29.200} r={2} fill="#fff" />
+      <Rect x={16} y={86} width={68} height={2} fill={GOLD.mid} opacity={0.7} />
+    </>
+  );
+}
+
 function Supernova({ k }: { k: string }) {
   const rays = Array.from({ length: 12 }, (_, i) => i * 30);
   return (
@@ -202,7 +229,7 @@ function Orbit({ k }: { k: string }) {
   );
 }
 
-const ART = { spark: Spark, rose: Rose, gem: Gem, crown: Crown, rocket: Rocket, trophy: Trophy, supernova: Supernova, orbit: Orbit } as const;
+const ART = { spark: Spark, rose: Rose, gem: Gem, crown: Crown, rocket: Rocket, trophy: Trophy, giftbox: GiftBox, supernova: Supernova, orbit: Orbit } as const;
 
 // ---- ambient motion: one clock drives every glint and particle, so a whole tray costs very little ----
 function Glint({ phase, x, y, size, offset }: { phase: { value: number }; x: number; y: number; size: number; offset: number }) {
