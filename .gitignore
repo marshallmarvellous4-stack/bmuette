@@ -1,6 +1,29 @@
+# dependencies and build output
 node_modules
 dist
-.env
-.uploads
+.expo
 *.tsbuildinfo
 __pycache__
+
+# uploaded files
+.uploads
+
+# secrets: never commit these (keep only .env.example, which holds blanks)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+service-account*.json
+credentials*.json
+secrets/
