@@ -35,6 +35,12 @@ export class InteractionsService {
     return { liked: true, likes: likes.n };
   }
 
+  async notInterested(userId: string, postId: string) {
+    await this.livePost(postId);
+    await this.db.query(`insert into post_hidden (user_id, post_id) values ($1, $2) on conflict do nothing`, [userId, postId]);
+    return { ok: true };
+  }
+
   async unlike(userId: string, postId: string) {
     return this.db.tx(async (tx) => {
       const del = await tx.query(`delete from likes where user_id = $1 and post_id = $2 returning 1`, [userId, postId]);

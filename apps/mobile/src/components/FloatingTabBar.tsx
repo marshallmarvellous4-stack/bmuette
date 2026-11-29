@@ -9,6 +9,7 @@ import { haptics } from '@/theme/haptics';
 import { useUnread } from '@/api/chat';
 import { useActivityUnread } from '@/api/notifications';
 import { tabEvents } from '@/state/ui';
+import { usePlayback } from '@/state/playback';
 import { colors, shadow, TAB_BAR } from '@/theme/tokens';
 
 const TABS: Record<string, { icon: IconName; label: string }> = {
@@ -40,6 +41,7 @@ function Slot({ focused, icon, label, onPress, badge }: { focused: boolean; icon
 export function FloatingTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const router = useRouter();
   const unread = (useUnread().data?.unread ?? 0) + (useActivityUnread().data?.unread ?? 0);
+  const clear = usePlayback((x) => x.clear && state.index === 0);
   const { width } = useWindowDimensions();
   const barWidth = width - TAB_BAR.sideGap * 2;
   const slotWidth = barWidth / state.routes.length;
@@ -50,7 +52,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: Bottom
   const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }], opacity: activeIsCentre ? 0 : 1 }));
 
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, TAB_BAR.bottomGap) }]}>
+    <View pointerEvents={clear ? 'none' : 'box-none'} style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, TAB_BAR.bottomGap), opacity: clear ? 0 : 1 }]}>
       <View style={[styles.bar, { width: barWidth }]}>
         <Animated.View style={[styles.pill, { width: slotWidth - 12 }, pill]} />
         {state.routes.map((route, index) => {

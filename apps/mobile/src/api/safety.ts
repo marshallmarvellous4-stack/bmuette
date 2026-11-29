@@ -44,3 +44,6 @@ export function useDeletePost() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['feed'] }); qc.invalidateQueries({ queryKey: ['userPosts'] }); qc.invalidateQueries({ queryKey: ['profile'] }); },
   });
 }
+
+// "Not interested": the post will not come back in any feed.
+export const notInterested = (postId: string) => api(`/posts/${postId}/not-interested`, { method: 'POST' });

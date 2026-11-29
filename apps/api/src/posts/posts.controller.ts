@@ -57,6 +57,9 @@ export class PostsController {
   @Post('posts/:id/like') @UseGuards(AuthGuard) @HttpCode(200)
   like(@UserId() uid: string, @Param('id', ParseUUIDPipe) id: string) { return this.inter.like(uid, id); }
 
+  @Post('posts/:id/not-interested') @UseGuards(AuthGuard) @HttpCode(200)
+  notInterested(@UserId() uid: string, @Param('id', ParseUUIDPipe) id: string) { return this.inter.notInterested(uid, id); }
+
   @Delete('posts/:id/like') @UseGuards(AuthGuard)
   unlike(@UserId() uid: string, @Param('id', ParseUUIDPipe) id: string) { return this.inter.unlike(uid, id); }
 

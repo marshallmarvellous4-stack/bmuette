@@ -75,6 +75,7 @@ export class FeedService {
             and p.author_id not in (select blocked_id from blocks where blocker_id = $1::uuid
                                     union select blocker_id from blocks where blocked_id = $1::uuid)
             and not exists (select 1 from impressions i where i.user_id = $1::uuid and i.post_id = p.id)
+            and not exists (select 1 from post_hidden h where h.user_id = $1::uuid and h.post_id = p.id)
        ), picked as (
          (select id from base where followed order by created_at desc limit 100)
          union (select id from base where tags && $2::text[] order by created_at desc limit 100)
@@ -96,6 +97,7 @@ export class FeedService {
       const again = await this.db.query(
         `select p.id from impressions i join posts p on p.id = i.post_id
           where i.user_id = $1 and p.status = 'published' and p.author_id <> $1 and not (p.id = any($2::uuid[]))
+            and not exists (select 1 from post_hidden h where h.user_id = $1 and h.post_id = p.id)
           order by i.created_at asc limit $3`,
         [userId, ids, limit - ids.length],
       );
@@ -118,7 +120,7 @@ export class FeedService {
     const rows = await this.db.query(
       `select p.id, p.created_at from posts p
          join follows f on f.followee_id = p.author_id and f.follower_id = $1
-        where p.status = 'published' ${c ? 'and (p.created_at, p.id) < ($2::timestamptz, $3::uuid)' : ''}
+        where p.status = 'published' and not exists (select 1 from post_hidden h where h.user_id = $1 and h.post_id = p.id) ${c ? 'and (p.created_at, p.id) < ($2::timestamptz, $3::uuid)' : ''}
         order by p.created_at desc, p.id desc limit ${limit + 1}`,
       c ? [userId, c.t, c.id] : [userId],
     );

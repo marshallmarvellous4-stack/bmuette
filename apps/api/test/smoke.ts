@@ -230,6 +230,10 @@ async function main() {
     ok((await call('GET', `/posts/${p2.json.id}`)).json.counts.views === before + 1, 'watch event counts a view');
     ok((await call('POST', `/posts/${p1.json.id}/download`, { token: tb })).status === 403, 'downloads are off unless the creator allows them');
     ok((await call('GET', '/feed/following', { token: tb })).json.items.length >= 3, 'following feed');
+    const hide = await call('POST', `/posts/${p2.json.id}/not-interested`, { token: tb });
+    const afterHide = (await call('GET', '/feed?limit=30', { token: tb })).json.items.map((x: any) => x.id);
+    const afterHideFollowing = (await call('GET', '/feed/following', { token: tb })).json.items.map((x: any) => x.id);
+    ok(hide.status === 200 && !afterHide.includes(p2.json.id) && !afterHideFollowing.includes(p2.json.id) && (await call('POST', `/posts/${p2.json.id}/not-interested`, { token: tb })).status === 200 && (await call('POST', `/posts/${p2.json.id}/not-interested`)).status === 401, '"Not interested" hides a post from every feed, and needs sign-in');
 
     // ---------------------------------------------------------------- moderation
     section('Reports and blocking');

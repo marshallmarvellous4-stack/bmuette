@@ -7,11 +7,15 @@ export type IconName =
   | 'close' | 'back' | 'check' | 'camera' | 'video' | 'image' | 'tag' | 'send' | 'volumeOff' | 'volumeOn' | 'minimize' | 'expand'
   | 'pause' | 'newChat' | 'more' | 'settings' | 'flag' | 'bell' | 'trash' | 'chevron' | 'lock' | 'block' | 'mic' | 'music'
   | 'cart' | 'scissors' | 'text' | 'filter' | 'star' | 'box' | 'trending' | 'eye' | 'refresh' | 'wallet' | 'truck' | 'mail'
-  | 'folder' | 'grid' | 'hash' | 'user' | 'gift' | 'coin';
+  | 'folder' | 'grid' | 'hash' | 'user' | 'gift' | 'coin' | 'speed' | 'heartOff' | 'autoScroll' | 'frame';
 
 type Def = { d: string[]; fillable?: boolean; extraCircle?: { cx: number; cy: number; r: number }; filledDetail?: string[] };
 
 const ICONS: Record<IconName, Def> = {
+  speed: { d: ['M12 21a9 9 0 1 1 9-9', 'm12 12 4.500-4.500', 'M12 12h.01'] },
+  heartOff: { d: ['M12 20.500 4.700 13.200A4.800 4.800 0 0 1 12 6.800a4.800 4.800 0 0 1 7.300 6.400Z', 'm12 8-2 3.500 3 1.500-1.500 3'] },
+  autoScroll: { d: ['M12 20.500V8', 'm7 12.500 5-5 5 5', 'M8 4.500h8', 'M8 17.500h8'] },
+  frame: { d: ['M4 9V6a2 2 0 0 1 2-2h3', 'M15 4h3a2 2 0 0 1 2 2v3', 'M20 15v3a2 2 0 0 1-2 2h-3', 'M9 20H6a2 2 0 0 1-2-2v-3'] },
   home: { d: ['M4 10.4 12 4l8 6.4V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z'], fillable: true, filledDetail: ['M9.8 20v-4.2a2.2 2.2 0 0 1 4.4 0V20'] },
   chat: { d: ['M5 4.5h14A2 2 0 0 1 21 6.5v9a2 2 0 0 1-2 2h-6.6L8 21v-3.5H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z'], fillable: true },
   plus: { d: ['M12 5v14', 'M5 12h14'] },

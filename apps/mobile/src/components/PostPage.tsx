@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { Image } from 'expo-image';
@@ -12,8 +12,11 @@ import { EditLayer } from './EditLayer';
 import { TaggedSheet } from './TaggedSheet';
 import { Avatar, IconButton, Press, Text } from './ui';
 import { downloadLink, recordView, useFollow, useLike } from '@/api/hooks';
-import { useBlock, useDeletePost } from '@/api/safety';
-import { confirm, openSafetyMenu } from '@/lib/moderation';
+import { notInterested, useBlock, useDeletePost } from '@/api/safety';
+import { PostOptions, tell, type OptionRow } from './PostOptions';
+import { usePlayback } from '@/state/playback';
+import { useReport } from '@/state/menu';
+import { confirm } from '@/lib/moderation';
 import { useAuth } from '@/state/auth';
 import { useMenu } from '@/state/menu';
 import { useSaveSheet } from '@/state/saveSheet';
@@ -49,9 +52,13 @@ export function PostPage({ post, active, height, bottomInset, topInset, startAt 
   const del = useDeletePost();
   const media = post.media[0];
   const isVideo = post.kind === 'video' && !!media?.url;
-  const [muted, setMuted] = React.useState(true);
+  const [muted, setMuted] = React.useState(Platform.OS === 'web'); // sound is on by default on phones; browsers only allow it after a tap
   const [paused, setPaused] = React.useState(false);
   const [shopOpen, setShopOpen] = React.useState(false);
+  const [optionsOpen, setOptionsOpen] = React.useState(false);
+  const speed = usePlayback((s) => s.speed);
+  const autoScroll = usePlayback((s) => s.autoScroll);
+  const clear = usePlayback((s) => s.clear);
   const [pin, setPin] = React.useState<string | null>(null);
 
   // ---- video ----
@@ -91,6 +98,16 @@ export function PostPage({ post, active, height, bottomInset, topInset, startAt 
   }, [isVideo, active, timed, player]); // eslint-disable-line react-hooks/exhaustive-deps
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
   useEffect(() => { player.muted = muted || miniActive; music.muted = muted || miniActive; }, [muted, miniActive, player, music]);
+  useEffect(() => { player.playbackRate = speed; }, [player, speed]);
+  // Auto scroll: when a video reaches its end, move on to the next one (photos wait a few seconds).
+  useEffect(() => { if (isVideo) player.loop = !(autoScroll && active); }, [player, isVideo, autoScroll, active]);
+  useEffect(() => {
+    if (!autoScroll || !active) return;
+    const next = () => usePlayback.getState().advance?.();
+    if (!isVideo) { const t = setTimeout(next, 6000); return () => clearTimeout(t); }
+    const sub = player.addListener('playToEnd', next);
+    return () => sub.remove();
+  }, [autoScroll, active, isVideo, player]);
   useEffect(() => {
     if (!hasSound) return;
     if (active && !paused && !miniIsThis) music.play(); else music.pause();
@@ -123,8 +140,10 @@ export function PostPage({ post, active, height, bottomInset, topInset, startAt 
     like.mutate({ post, like: next });
   };
   const doubleTap = Gesture.Tap().numberOfTaps(2).onEnd((_e, ok) => { if (ok) runOnJS(doLike)(true); });
-  const singleTap = Gesture.Tap().onEnd((_e, ok) => { if (ok) runOnJS(setPaused)((p) => !p); });
-  const taps = Gesture.Exclusive(doubleTap, singleTap);
+  const showControls = () => usePlayback.getState().setClear(false);
+  const singleTap = Gesture.Tap().onEnd((_e, ok) => { if (ok) { if (clear) runOnJS(showControls)(); else runOnJS(setPaused)((p) => !p); } });
+  const hold = Gesture.LongPress().minDuration(420).onStart(() => { runOnJS(haptics.tap)(); runOnJS(setOptionsOpen)(true); });
+  const taps = Gesture.Exclusive(hold, doubleTap, singleTap);
 
   const cta = post.cta;
   const onCta = () => {
@@ -136,13 +155,17 @@ export function PostPage({ post, active, height, bottomInset, topInset, startAt 
     usePlayer.getState().open(post, player.currentTime);
     if (standalone) { if (router.canGoBack()) router.back(); else router.replace('/'); }
   };
-  const onMore = () => {
-    if (post.author.id === me) {
-      useMenu.getState().show({ actions: [{ label: 'Delete post', icon: 'trash', danger: true, onPress: () => confirm('Delete this post?', 'It will be removed for everyone.', 'Delete', () => del.mutate(post.id, { onSuccess: () => { if (standalone) router.back(); } })) }] });
-    } else {
-      openSafetyMenu({ target: { type: 'post', id: post.id, label: post.caption }, username: post.author.username, onBlock: (b) => block.mutate({ username: post.author.username, block: b }) });
-    }
-  };
+  const actions: OptionRow[] = [
+    { label: 'Save to favorites', icon: 'bookmark', onPress: () => useSaveSheet.getState().open({ type: 'post', id: post.id, saved: post.viewer.saved }) },
+    { label: 'Download', icon: 'download', onPress: () => (post.allowDownload || post.author.id === me ? void onDownload() : tell('Downloads are off', 'The creator has not allowed downloads for this video.')) },
+    ...(post.author.id === me
+      ? [{ label: 'Delete post', icon: 'trash' as const, danger: true, onPress: () => confirm('Delete this post?', 'It will be removed for everyone.', 'Delete', () => del.mutate(post.id, { onSuccess: () => { if (standalone) router.back(); } })) }]
+      : [
+          { label: 'Not interested', icon: 'heartOff' as const, onPress: () => { void notInterested(post.id).catch(() => {}); haptics.success(); usePlayback.getState().advance?.(); } },
+          { label: 'Report', icon: 'flag' as const, onPress: () => useReport.getState().start({ type: 'post', id: post.id, label: post.caption }) },
+          { label: `Block @${post.author.username}`, icon: 'block' as const, danger: true, onPress: () => confirm(`Block @${post.author.username}?`, 'They will not be able to message you, and you will not see their posts. They are not told.', 'Block', () => block.mutate({ username: post.author.username, block: true })) },
+        ]),
+  ];
   const onDownload = async () => {
     try { const { url } = await downloadLink(post.id); haptics.success(); if (url) await Linking.openURL(url); } catch { haptics.error(); }
   };
@@ -172,7 +195,7 @@ export function PostPage({ post, active, height, bottomInset, topInset, startAt 
       <LinearGradient pointerEvents="none" colors={['transparent', 'rgba(0,0,0,0.78)']} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: height * 0.5 }} />
 
       {/* right rail, as in the sketch: creator, like, comment, download */}
-      <View style={[styles.rail, { bottom: bottomInset + 12 }]}>
+      <View pointerEvents={clear ? 'none' : 'auto'} style={[styles.rail, { bottom: bottomInset + 12, opacity: clear ? 0 : 1 }]}>
         <View style={{ alignItems: 'center', marginBottom: 6 }}>
           <Press haptic="tap" onPress={() => router.push(`/profile/${post.author.username}`)} accessibilityLabel={`Open ${post.author.displayName}`}>
             <Avatar name={post.author.displayName} uri={post.author.avatarUrl} size={48} ring />
@@ -186,16 +209,12 @@ export function PostPage({ post, active, height, bottomInset, topInset, startAt 
         <Rail icon="heart" label={compact(post.counts.likes)} active={post.viewer.liked} activeColor="#FF4D6A" onPress={() => doLike(false)} />
         <Rail icon="comment" label={compact(post.counts.comments)} onPress={() => { haptics.tap(); router.push({ pathname: '/comments/[id]', params: { id: post.id, u: post.author.username, n: post.author.displayName } }); }} />
         {post.author.id !== meId ? <Rail icon="gift" label={(post.counts.giftCoins ?? 0) > 0 ? compact(post.counts.giftCoins ?? 0) : 'Gift'} activeColor={GOLD.mid} active={(post.counts.giftCoins ?? 0) > 0} onPress={() => { haptics.tap(); useGiftUi.getState().openTray({ postId: post.id, creator: { username: post.author.username, displayName: post.author.displayName } }); }} /> : null}
-        <Rail icon="bookmark" label={compact(post.counts.saves)} active={post.viewer.saved} activeColor="#FFD166" onPress={() => { haptics.tap(); useSaveSheet.getState().open({ type: 'post', id: post.id, saved: post.viewer.saved }); }} />
-        {post.allowDownload ? <Rail icon="download" label="Save" onPress={onDownload} /> : null}
         <Rail icon="share" label="Send" onPress={() => { haptics.tap(); router.push(`/send/post/${post.id}`); }} />
-        <IconButton icon="more" label="More options" size={40} onPress={onMore} haptic="tap" />
         {isVideo ? <IconButton icon="minimize" label="Minimise to a floating player" size={40} onPress={onMinimise} haptic="none" /> : null}
-        {isVideo || hasSound ? <IconButton icon={muted ? 'volumeOff' : 'volumeOn'} label={muted ? 'Unmute' : 'Mute'} size={40} onPress={() => setMuted((m) => !m)} haptic="tap" /> : null}
       </View>
 
       {/* bottom-left: who, what, and the action */}
-      <View style={[styles.info, { bottom: bottomInset + 6 }]} pointerEvents="box-none">
+      <View style={[styles.info, { bottom: bottomInset + 6, opacity: clear ? 0 : 1 }]} pointerEvents={clear ? 'none' : 'box-none'}>
         <Text variant="bodyStrong" style={{ color: '#fff', fontSize: 16 }}>@{post.author.username}</Text>
         {post.caption ? <Text numberOfLines={2} style={{ color: 'rgba(255,255,255,0.92)' }}>{post.caption}</Text> : null}
         {post.tags.length ? (
@@ -225,6 +244,8 @@ export function PostPage({ post, active, height, bottomInset, topInset, startAt 
           </Press>
         ) : null}
       </View>
+      <PostOptions visible={optionsOpen} onClose={() => setOptionsOpen(false)} actions={actions} speed={speed} onSpeed={(n) => usePlayback.getState().setSpeed(n)} hasSound={isVideo || hasSound} muted={muted} onMuted={setMuted}
+        onClear={() => usePlayback.getState().setClear(true)} autoScroll={autoScroll} onAutoScroll={(b) => usePlayback.getState().setAutoScroll(b)} />
       {tagged.length ? <TaggedSheet visible={shopOpen} onClose={() => setShopOpen(false)} products={tagged} highlight={pin} /> : null}
     </View>
   );

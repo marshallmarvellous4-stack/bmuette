@@ -7,6 +7,7 @@ import { PostPage } from '@/components/PostPage';
 import { Button, IconButton, Press, Text } from '@/components/ui';
 import { useFeed } from '@/api/hooks';
 import type { Post } from '@/api/types';
+import { usePlayback } from '@/state/playback';
 import { tabEvents } from '@/state/ui';
 import { haptics } from '@/theme/haptics';
 import { colors, TAB_BAR } from '@/theme/tokens';
@@ -24,6 +25,13 @@ export default function Home() {
   const posts = feed.data ?? [];
 
   useEffect(() => tabEvents.onReselect('index', () => { list.current?.scrollToOffset({ offset: 0, animated: true }); void feed.refetch(); }), [feed]);
+  const clear = usePlayback((x) => x.clear);
+  useEffect(() => {
+    const i = posts.findIndex((p) => p.id === activeId);
+    usePlayback.getState().setAdvance(() => { if (i >= 0 && i < posts.length - 1) list.current?.scrollToIndex({ index: i + 1, animated: true }); });
+    return () => usePlayback.getState().setAdvance(null);
+  }, [posts, activeId]);
+  useEffect(() => () => usePlayback.getState().setClear(false), []);
   useEffect(() => { if (!activeId && posts.length) setActiveId(posts[0].id); }, [posts, activeId]);
 
   const onViewable = useCallback(({ viewableItems }: { viewableItems: ViewToken<Post>[] }) => {
@@ -68,9 +76,9 @@ export default function Home() {
         />
       )}
 
-      <View style={{ position: 'absolute', top: insets.top + 6, right: 14 }}><IconButton icon="search" label="Search" onPress={() => router.push('/search')} /></View>
+      <View pointerEvents={clear ? 'none' : 'auto'} style={{ position: 'absolute', top: insets.top + 6, right: 14, opacity: clear ? 0 : 1 }}><IconButton icon="search" label="Search" onPress={() => router.push('/search')} /></View>
       {/* floating header: For You / Following */}
-      <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 10, left: 0, right: 0, alignItems: 'center' }}>
+      <View pointerEvents={clear ? 'none' : 'box-none'} style={{ position: 'absolute', top: insets.top + 10, left: 0, right: 0, alignItems: 'center', opacity: clear ? 0 : 1 }}>
         <View style={{ flexDirection: 'row', gap: 22 }}>
           {(['following', 'forYou'] as const).map((k) => (
             <Press key={k} haptic="select" onPress={() => { if (k !== kind) { setActiveId(null); setKind(k); } }} accessibilityRole="tab" accessibilityState={{ selected: kind === k }} style={{ paddingVertical: 6, alignItems: 'center', gap: 5 }}>
