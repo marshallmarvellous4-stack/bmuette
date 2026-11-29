@@ -4,7 +4,8 @@ import { FlashList } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Illustration, LoadingMark } from '@/components/Illustrations';
 import { ProductCard } from '@/components/ProductCard';
-import { Chip, Text } from '@/components/ui';
+import { Text } from '@/components/ui';
+import { CategoryTile, CATEGORY_STYLE, Rail } from '@/components/MarketBits';
 import { useMarket, useSearch } from '@/api/hooks';
 import { useCartCount } from '@/api/shop';
 import { useRouter } from 'expo-router';
@@ -14,8 +15,7 @@ import { Icon } from '@/theme/icons';
 import { tabEvents } from '@/state/ui';
 import { colors, radius, TAB_BAR } from '@/theme/tokens';
 
-const CATEGORIES = ['All', 'fashion', 'food', 'beauty', 'tech', 'home', 'art', 'services', 'courses', 'tickets'];
-const label = (c: string) => (c === 'All' ? 'All' : c[0].toUpperCase() + c.slice(1));
+const CATEGORIES = ['food', 'fashion', 'beauty', 'tech', 'home', 'art', 'services', 'courses', 'tickets'];
 
 export default function Market() {
   const insets = useSafeAreaInsets();
@@ -25,6 +25,8 @@ export default function Market() {
   const router = useRouter();
   const cartCount = useCartCount({});
   const market = useMarket(category);
+  const everything = useMarket(null);
+  const foods = useMarket('food');
   const search = useSearch(debounced);
   const list = useRef<any>(null);
   useEffect(() => { const t = setTimeout(() => setDebounced(q), 350); return () => clearTimeout(t); }, [q]);
@@ -33,6 +35,9 @@ export default function Market() {
   const searching = debounced.trim().length >= 2;
   const items: Product[] = searching ? search.data?.products ?? [] : market.data ?? [];
   const loading = searching ? search.isLoading : market.isLoading;
+  const all = everything.data ?? [];
+  const photoFor = (c: string) => { const p = all.find((x) => x.category === c) ?? (c === 'food' ? foods.data?.[0] : undefined); const m = p?.media[0]; return m?.thumbUrl ?? m?.url ?? null; };
+  const home = !searching && !category;
   const bottom = insets.bottom + TAB_BAR.height + TAB_BAR.bottomGap + 24;
 
   return (
@@ -50,13 +55,7 @@ export default function Market() {
           <TextInput value={q} onChangeText={setQ} placeholder="Search products, shops, ideas" placeholderTextColor="#5E6068" keyboardAppearance="dark" returnKeyType="search" style={{ flex: 1, color: colors.textOnInk, fontSize: 16, fontFamily: 'Inter_500Medium' }} />
         </View>
       </View>
-      {!searching ? (
-        <View style={{ height: 62 }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, alignItems: 'center' }}>
-            {CATEGORIES.map((c) => <Chip key={c} label={label(c)} selected={(category ?? 'All') === c} onPress={() => setCategory(c === 'All' ? null : c)} />)}
-          </ScrollView>
-        </View>
-      ) : <View style={{ height: 12 }} />}
+      <View style={{ height: 8 }} />
 
       {loading ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><LoadingMark /></View>
@@ -75,6 +74,18 @@ export default function Market() {
           masonry
           numColumns={2}
           keyExtractor={(p) => p.id}
+          ListHeaderComponent={searching ? null : (
+            <View style={{ paddingTop: 4 }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10, paddingBottom: 18 }}>
+                {CATEGORIES.map((c) => <CategoryTile key={c} id={c} photo={photoFor(c)} selected={category === c} onPress={() => setCategory(category === c ? null : c)} />)}
+              </ScrollView>
+              {home ? <Rail title="Hungry? Order food" subtitle="Hot meals and snacks from shops near you" items={(foods.data ?? []).slice(0, 10)} onSeeAll={() => setCategory('food')} /> : null}
+              {home ? <Rail title="Shop trending" items={[...all].sort((a, b) => b.counts.sold + b.counts.saves - (a.counts.sold + a.counts.saves)).slice(0, 10)} /> : null}
+              <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+                <Text variant="heading">{category ? CATEGORY_STYLE[category]?.label ?? 'Shop' : 'More ideas'}</Text>
+              </View>
+            </View>
+          )}
           renderItem={({ item }) => <ProductCard product={item} />}
           contentContainerStyle={{ paddingHorizontal: 10, paddingBottom: bottom }}
           showsVerticalScrollIndicator={false}

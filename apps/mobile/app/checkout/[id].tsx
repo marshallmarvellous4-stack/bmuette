@@ -34,7 +34,7 @@ export default function Checkout() {
   const v = (p.variants ?? []).find((x) => x.id === variant) ?? null;
   const unit = v?.priceMinor ?? p.price.amountMinor;
   const maxQty = Math.min(20, (v ? v.stock : p.stock) ?? 20);
-  const needsShipping = p.kind === 'physical';
+  const needsShipping = p.kind === 'physical' || p.kind === 'food'; // food is delivered too
   const total = q ? q.totalMinor : unit * qty;
 
   async function pay() {
