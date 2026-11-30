@@ -52,6 +52,10 @@ export default function Comments() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const kb = useKeyboardHeight();
+  // While typing, the panel keeps its top edge where it was, so the video stays visible above it.
+  // Only the part between that edge and the keyboard is used; it never gets smaller than the box plus a couple of comments.
+  const baseHeight = sheetHeight(winH, insets.top, 0.66);
+  const commentsHeight = kb ? Math.min(Math.max(baseHeight - kb, 250), winH - kb - insets.top - 24) : baseHeight;
   const { height: winH } = useWindowDimensions();
   const { data, isLoading } = useComments(id);
   const add = useAddComment(id);
@@ -81,7 +85,7 @@ export default function Comments() {
     <View style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end' }]}>
       <Pressable style={{ flex: 1 }} onPress={() => router.back()} accessibilityLabel="Close comments" />
       <KeyboardAvoidingView behavior="padding">
-        <View style={{ height: Math.min(sheetHeight(winH, insets.top, 0.66), winH - kb - insets.top - 24), backgroundColor: colors.card, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingTop: 10 }}>
+        <View style={{ height: commentsHeight, backgroundColor: colors.card, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingTop: 10 }}>
           <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(17,18,20,0.15)', marginBottom: 12 }} />
           <Text variant="bodyStrong" tone="card" style={{ textAlign: 'center', marginBottom: 10 }}>{items.length} {items.length === 1 ? 'comment' : 'comments'}</Text>
           {top.data && top.data.totalCoins > 0 ? (
