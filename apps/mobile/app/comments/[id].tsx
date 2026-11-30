@@ -51,12 +51,12 @@ export default function Comments() {
   const { id, u, n } = useLocalSearchParams<{ id: string; u?: string; n?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { height: winH } = useWindowDimensions();
   const kb = useKeyboardHeight();
   // While typing, the panel keeps its top edge where it was, so the video stays visible above it.
   // Only the part between that edge and the keyboard is used; it never gets smaller than the box plus a couple of comments.
   const baseHeight = sheetHeight(winH, insets.top, 0.66);
   const commentsHeight = kb ? Math.min(Math.max(baseHeight - kb, 250), winH - kb - insets.top - 24) : baseHeight;
-  const { height: winH } = useWindowDimensions();
   const { data, isLoading } = useComments(id);
   const add = useAddComment(id);
   const me = useAuth((x) => x.user?.id);
