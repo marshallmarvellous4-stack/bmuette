@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import Stripe from 'stripe';
 import { ENV, Env } from '../config/env';
@@ -100,7 +101,10 @@ export class FlutterwaveGateway {
   }
 
   isValidWebhook(header: string | undefined): boolean {
-    return !!this.env.FLW_WEBHOOK_HASH && header === this.env.FLW_WEBHOOK_HASH;
+    const want = this.env.FLW_WEBHOOK_HASH;
+    if (!want || !header) return false;
+    const a = Buffer.from(header); const b = Buffer.from(want);
+    return a.length === b.length && timingSafeEqual(a, b); // constant time, so the secret cannot be guessed by timing
   }
 
   /** Never trust the webhook body alone: ask Flutterwave directly what happened to this transaction. */
