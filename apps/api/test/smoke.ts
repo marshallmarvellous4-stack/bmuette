@@ -865,7 +865,7 @@ async function main() {
 
     section('Virtual gifts');
     const cat = await call('GET', '/gifts', { token: tb });
-    ok(cat.status === 200 && cat.json.items.length === 9 && cat.json.items[0].slug === 'spark' && cat.json.items[6].slug === 'giftbox' && cat.json.items[6].coins === 300 && cat.json.items[8].tier === 4, 'the gift catalog has nine gifts in four tiers, with the Gift Box at 300 coins');
+    ok(cat.status === 200 && cat.json.items.length === 10 && cat.json.items[0].slug === 'spark' && cat.json.items[6].slug === 'giftbox' && cat.json.items[6].coins === 300 && cat.json.items[8].slug === 'xmas' && cat.json.items[8].coins === 750 && cat.json.items[9].tier === 4, 'the gift catalog has ten gifts in four tiers, with the Gift Box at 300 coins and the Christmas Tree at 750');
     const w0 = await call('GET', '/wallet', { token: tb });
     ok(w0.json.coins === 0 && w0.json.packs.length === 4, 'a new wallet is empty and lists the coin packs');
     ok(JSON.stringify((await call('POST', `/posts/${vpost.json.id}/gifts`, { token: tb, body: { gift: 'rose', qty: 1 } })).json).includes('INSUFFICIENT_COINS'), 'you cannot gift without coins');

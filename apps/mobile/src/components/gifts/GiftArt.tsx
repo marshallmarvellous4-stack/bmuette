@@ -4,7 +4,7 @@ import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Re
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { GOLD, metaFor } from './giftMeta';
 
-// Nine hand-built gifts on a 100 x 100 grid. Each one is a small object with a light source in the top left,
+// Ten hand-built gifts on a 100 x 100 grid. Each one is a small object with a light source in the top left,
 // so they read as jewels on black rather than stickers.
 
 function Grad({ id, stops, x2 = 1, y2 = 1 }: { id: string; stops: [number, string, number?][]; x2?: number; y2?: number }) {
@@ -229,7 +229,63 @@ function Orbit({ k }: { k: string }) {
   );
 }
 
-const ART = { spark: Spark, rose: Rose, gem: Gem, crown: Crown, rocket: Rocket, trophy: Trophy, giftbox: GiftBox, supernova: Supernova, orbit: Orbit } as const;
+function Xmas({ k }: { k: string }) {
+  const bauble = (cx: number, cy: number, r: number, a: string, b: string, i: number) => (
+    <G key={i}>
+      <Circle cx={cx} cy={cy} r={r} fill={`url(#${k}${a})`} />
+      <Circle cx={cx - r * 0.35} cy={cy - r * 0.4} r={r * 0.3} fill="#fff" opacity={0.7} />
+      <Rect x={cx - r * 0.3} y={cy - r - 1.2} width={r * 0.6} height={1.4} rx={0.4} fill={GOLD.mid} />
+    </G>
+  );
+  const B: [number, number, number, string, string][] = [
+    [43, 33, 2.8, 'br', ''], [58, 31, 2.4, 'bg', ''], [36, 52, 3, 'bb', ''], [63, 50, 3, 'br', ''], [50, 47, 3.2, 'bg', ''],
+    [25, 72, 3.2, 'bg', ''], [43, 70, 3, 'br', ''], [60, 71, 3, 'bb', ''], [76, 69, 3.2, 'br', ''], [51, 60, 2.8, 'bb', ''],
+  ];
+  return (
+    <>
+      <Defs>
+        <Grad id={`${k}t1`} stops={[[0, '#2E9A5B'], [0.5, '#16703F'], [1, '#0B4228']]} x2={0.25} y2={1} />
+        <Grad id={`${k}t2`} stops={[[0, '#25885A'], [0.5, '#126238'], [1, '#08371F']]} x2={0.25} y2={1} />
+        <Grad id={`${k}t3`} stops={[[0, '#1E7A4C'], [0.5, '#0F5731'], [1, '#062F1B']]} x2={0.25} y2={1} />
+        <Grad id={`${k}tr`} stops={[[0, '#9A6A3C'], [1, '#4C2F17']]} x2={1} y2={0} />
+        <Radial id={`${k}st`} stops={[[0, '#FFFFFF'], [0.35, '#FFE9A8'], [1, '#FFC857', 0]]} cx={0.5} cy={0.5} r={0.5} />
+        <Grad id={`${k}sg`} stops={[[0, '#FFF6C9'], [0.5, '#F5CE6B'], [1, '#C98E26']]} />
+        <Radial id={`${k}br`} stops={[[0, '#FF8A8A'], [0.5, '#D81F2A'], [1, '#7D0A14']]} cx={0.35} cy={0.3} r={0.85} />
+        <Radial id={`${k}bg`} stops={[[0, '#FFF3C4'], [0.5, '#E8C77A'], [1, '#9A6A22']]} cx={0.35} cy={0.3} r={0.85} />
+        <Radial id={`${k}bb`} stops={[[0, '#9CC6FF'], [0.5, '#2F6FE0'], [1, '#12306E']]} cx={0.35} cy={0.3} r={0.85} />
+        <Grad id={`${k}p1`} stops={[[0, '#F04050'], [1, '#9C1020']]} />
+        <Grad id={`${k}p2`} stops={[[0, '#3F8CF0'], [1, '#1B4A9E']]} />
+        <Grad id={`${k}p3`} stops={[[0, '#2FB872'], [1, '#126B3E']]} />
+        <Radial id={`${k}sn`} stops={[[0, '#FFFFFF'], [1, '#C9DAF2']]} cx={0.5} cy={0.3} r={0.8} />
+      </Defs>
+      <Ellipse cx={50} cy={93} rx={42} ry={6} fill={`url(#${k}sn)`} opacity={0.95} />
+      <Rect x={44.500} y={74} width={11} height={14} fill={`url(#${k}tr)`} />
+      <Path d="M50 40C58 52 70 62 87 77Q68 82 50 77 32 82 13 77C30 62 42 52 50 40Z" fill={`url(#${k}t3)`} />
+      <Path d="M50 24C57 34 66 44 78 57Q64 61 50 58 36 61 22 57C34 44 43 34 50 24Z" fill={`url(#${k}t2)`} />
+      <Path d="M50 9C55 18 62 26 70 37Q60 40 50 38 40 40 30 37C38 26 45 18 50 9Z" fill={`url(#${k}t1)`} />
+      <Path d="M50 9C45 18 38 26 30 37 36 38 40 36 44 34 40 28 46 18 50 9Z" fill="#fff" opacity={0.1} />
+      <Path d="M30 37Q40 40 50 38 60 40 70 37M22 57Q36 61 50 58 64 61 78 57M13 77Q32 82 50 77 68 82 87 77" stroke="#F4F8FF" strokeWidth={2.600} strokeLinecap="round" fill="none" opacity={0.92} />
+      <Path d="M40 24c3-2 6-2 10-6 4 4 8 4 11 6-4 1-7 1-11 4-4-3-7-3-10-4Z" fill="#F4F8FF" opacity={0.75} />
+      <Path d="M36 30Q50 40 64 29M32 49Q50 61 68 48M23 69Q50 82 77 68" stroke={`url(#${k}sg)`} strokeWidth={2.400} strokeLinecap="round" strokeDasharray="0.1 3.600" fill="none" />
+      <Path d="M36 30Q50 40 64 29M32 49Q50 61 68 48M23 69Q50 82 77 68" stroke={GOLD.mid} strokeWidth={0.7} fill="none" opacity={0.7} />
+      {B.map(([cx, cy, r, a], i) => bauble(cx, cy, r, a, '', i))}
+      <Circle cx={50} cy={9} r={11} fill={`url(#${k}st)`} />
+      <Path d="M50 1.500 53 7.500 59.500 8.500 54.800 13 56 19.500 50 16.400 44 19.500 45.200 13 40.500 8.500 47 7.500Z" fill={`url(#${k}sg)`} stroke="#fff" strokeOpacity={0.6} strokeWidth={0.5} strokeLinejoin="round" />
+      <Rect x={14} y={82} width={15} height={12} rx={1.200} fill={`url(#${k}p1)`} />
+      <Rect x={20.200} y={82} width={2.600} height={12} fill={GOLD.light} />
+      <Rect x={14} y={86.600} width={15} height={2.400} fill={GOLD.light} />
+      <Path d="M21.500 82C17 76 13 80 21.500 82 30 80 26 76 21.500 82Z" fill={GOLD.mid} />
+      <Rect x={66} y={84} width={18} height={10} rx={1.200} fill={`url(#${k}p2)`} />
+      <Rect x={73.200} y={84} width={2.600} height={10} fill="#fff" opacity={0.9} />
+      <Path d="M74.500 84C70 79 66 83 74.500 84 83 83 79 79 74.500 84Z" fill="#fff" opacity={0.9} />
+      <Rect x={31} y={87} width={10} height={7} rx={1} fill={`url(#${k}p3)`} />
+      <Rect x={35} y={87} width={2} height={7} fill={GOLD.light} />
+      <Path d="M14 82.500h15" stroke="#fff" strokeOpacity={0.3} strokeWidth={0.8} />
+    </>
+  );
+}
+
+const ART = { spark: Spark, rose: Rose, gem: Gem, crown: Crown, rocket: Rocket, trophy: Trophy, giftbox: GiftBox, supernova: Supernova, xmas: Xmas, orbit: Orbit } as const;
 
 // ---- ambient motion: one clock drives every glint and particle, so a whole tray costs very little ----
 function Glint({ phase, x, y, size, offset }: { phase: { value: number }; x: number; y: number; size: number; offset: number }) {
@@ -256,6 +312,31 @@ function Mote({ phase, x, size, offset, rise, color }: { phase: { value: number 
 const GLINTS: [number, number][] = [[0.2, 0.22], [0.82, 0.3], [0.7, 0.8]];
 const MOTES = [0.12, 0.3, 0.48, 0.66, 0.84, 0.95];
 
+// Christmas lights that twinkle out of step, and snow that drifts down past the tree.
+const BULBS: [number, number, string][] = [[0.46, 0.2, '#FFE9A8'], [0.56, 0.3, '#FF6A6A'], [0.4, 0.44, '#7FD6FF'], [0.62, 0.46, '#FFE9A8'], [0.34, 0.6, '#FF6A6A'],
+  [0.5, 0.56, '#9BFFB0'], [0.68, 0.62, '#7FD6FF'], [0.24, 0.76, '#FFE9A8'], [0.4, 0.8, '#FF6A6A'], [0.58, 0.78, '#9BFFB0'], [0.78, 0.75, '#FFE9A8'], [0.5, 0.7, '#7FD6FF']];
+function Bulb({ phase, x, y, size, offset, color }: { phase: { value: number }; x: number; y: number; size: number; offset: number; color: string }) {
+  const st = useAnimatedStyle(() => {
+    const t = (phase.value * 2 + offset) % 1;
+    const e = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 6.2832));
+    return { opacity: e, transform: [{ scale: 0.7 + 0.5 * e }] };
+  });
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x - size * 1.5, top: y - size * 1.5, width: size * 3, height: size * 3, alignItems: 'center', justifyContent: 'center' }, st]}>
+      <View style={{ position: 'absolute', width: size * 3, height: size * 3, borderRadius: size * 3, backgroundColor: color, opacity: 0.25 }} />
+      <View style={{ width: size, height: size, borderRadius: size, backgroundColor: color }} />
+    </Animated.View>
+  );
+}
+function Flake({ phase, x, size, offset, fall }: { phase: { value: number }; x: number; size: number; offset: number; fall: number }) {
+  const st = useAnimatedStyle(() => {
+    const t = (phase.value * 1.5 + offset) % 1;
+    return { opacity: t < 0.15 ? t * 6.6 : t > 0.8 ? (1 - t) * 5 : 1, transform: [{ translateY: t * fall }, { translateX: Math.sin((t + offset) * 12.566) * size * 1.6 }] };
+  });
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x, top: 0, width: size, height: size, borderRadius: size, backgroundColor: '#fff' }, st]} />;
+}
+const FLAKES = [0.06, 0.2, 0.34, 0.47, 0.6, 0.72, 0.85, 0.95];
+
 export function GiftArt({ slug, size = 96, ambient = true }: { slug: string; size?: number; ambient?: boolean }) {
   const k = useId().replace(/[^a-zA-Z0-9]/g, '');
   const meta = metaFor(slug);
@@ -269,14 +350,16 @@ export function GiftArt({ slug, size = 96, ambient = true }: { slug: string; siz
     phase.value = withRepeat(withTiming(1, { duration: 3600, easing: Easing.linear }), -1, false);
   }, [live, phase]);
   const float = useAnimatedStyle(() => ({ transform: [{ translateY: Math.sin(phase.value * 6.2832) * (size * 0.018) }] }));
-  const glints = meta.tier >= 3 ? 3 : 2;
+  const glints = slug === 'xmas' ? 1 : meta.tier >= 3 ? 3 : 2;
   return (
     <View style={{ width: size, height: size }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Animated.View style={[{ width: size, height: size }, live ? float : null]}>
         <Svg width={size} height={size} viewBox="0 0 100 100"><Art k={k} /></Svg>
       </Animated.View>
       {live ? GLINTS.slice(0, glints).map(([gx, gy], i) => <Glint key={i} phase={phase} x={gx * size} y={gy * size} size={Math.max(8, size * 0.2)} offset={i * 0.33} />) : null}
-      {live && meta.tier >= 3 ? MOTES.map((mx, i) => <Mote key={i} phase={phase} x={mx * size} size={Math.max(2, size * 0.035)} offset={i / MOTES.length} rise={size * 0.55} color={i % 2 ? meta.glow : GOLD.light} />) : null}
+      {live && slug === 'xmas' ? BULBS.map(([bx, by, c], i) => <Bulb key={`b${i}`} phase={phase} x={bx * size} y={by * size} size={Math.max(3, size * 0.034)} offset={i / BULBS.length} color={c} />) : null}
+      {live && slug === 'xmas' ? FLAKES.map((fx, i) => <Flake key={`f${i}`} phase={phase} x={fx * size} size={Math.max(2.5, size * 0.03 + (i % 3))} offset={(i * 0.37) % 1} fall={size * 0.95} />) : null}
+      {live && meta.tier >= 3 && slug !== 'xmas' ? MOTES.map((mx, i) => <Mote key={i} phase={phase} x={mx * size} size={Math.max(2, size * 0.035)} offset={i / MOTES.length} rise={size * 0.55} color={i % 2 ? meta.glow : GOLD.light} />) : null}
     </View>
   );
 }

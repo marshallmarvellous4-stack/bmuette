@@ -62,11 +62,25 @@ function Piece({ i, w, h, t }: { i: number; w: number; h: number; t: { value: nu
   );
 }
 
+// Soft snow for the Christmas Tree: bigger flakes drift slowly, smaller ones fall faster, so it has depth.
+function SnowShower({ w, h, t, count }: { w: number; h: number; t: { value: number }; count: number }) {
+  return <>{Array.from({ length: count }, (_, i) => <Flake key={i} i={i} w={w} h={h} t={t} />)}</>;
+}
+function Flake({ i, w, h, t }: { i: number; w: number; h: number; t: { value: number } }) {
+  const x = ((i * 47) % 100) / 100 * w, size = 3 + (i * 5) % 8, delay = (i * 0.043) % 0.4, sway = 10 + (i % 5) * 6;
+  const st = useAnimatedStyle(() => {
+    const p = interpolate(t.value, [delay, delay + 0.55], [0, 1], clamp);
+    return { opacity: interpolate(p, [0, 0.1, 0.85, 1], [0, 0.4 + size / 14, 0.4 + size / 14, 0], clamp), transform: [{ translateY: -20 + p * (h + 40) }, { translateX: Math.sin(p * 7 + i) * sway }] };
+  });
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x, top: 0, width: size, height: size, borderRadius: size, backgroundColor: '#fff' }, st]} />;
+}
+
 function BurstView({ b }: { b: BurstShow }) {
   const hide = useGiftUi((s) => s.hideBurst);
   const { width: W, height: H } = useWindowDimensions();
   const reduce = useReducedMotion();
   const meta = metaFor(b.slug);
+  const xmas = b.slug === 'xmas';
   const tier = Math.min(4, Math.max(1, b.tier));
   const dur = DURATION[tier];
   const t = useSharedValue(0), pop = useSharedValue(0), loop = useSharedValue(0);
@@ -103,15 +117,15 @@ function BurstView({ b }: { b: BurstShow }) {
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, master]}>
         {tier === 4 ? (
           <>
-            <Animated.View style={[{ position: 'absolute', left: -W * 0.3, top: H * 0.02 }, drift1]}><Blob w={W * 1.2} h={H * 0.55} color="#FF4FB8" opacity={0.55} /></Animated.View>
-            <Animated.View style={[{ position: 'absolute', left: W * 0.1, top: H * 0.3 }, drift2]}><Blob w={W * 1.1} h={H * 0.5} color="#6B4DFF" opacity={0.5} /></Animated.View>
+            <Animated.View style={[{ position: 'absolute', left: -W * 0.3, top: H * 0.02 }, drift1]}><Blob w={W * 1.2} h={H * 0.55} color={xmas ? '#E0343C' : '#FF4FB8'} opacity={xmas ? 0.5 : 0.55} /></Animated.View>
+            <Animated.View style={[{ position: 'absolute', left: W * 0.1, top: H * 0.3 }, drift2]}><Blob w={W * 1.1} h={H * 0.5} color={xmas ? '#12A05F' : '#6B4DFF'} opacity={0.5} /></Animated.View>
             <Animated.View style={[{ position: 'absolute', left: -W * 0.2, top: H * 0.55 }, drift1]}><Blob w={W * 1.3} h={H * 0.45} color="#E8C77A" opacity={0.35} /></Animated.View>
           </>
         ) : null}
         {tier >= 3 ? (
           <Animated.View style={[{ position: 'absolute', left: W / 2 - W * 0.8, top: cy - W * 0.8, width: W * 1.6, height: W * 1.6 }, rays]}><Rays size={W * 1.6} color={tier === 4 ? '#FFE9A8' : meta.glow} /></Animated.View>
         ) : null}
-        {tier === 4 && !reduce ? <Shower w={W} h={H} t={t} count={30} /> : null}
+        {tier === 4 && !reduce ? (xmas ? <SnowShower w={W} h={H} t={t} count={46} /> : <Shower w={W} h={H} t={t} count={30} />) : null}
 
         <View style={{ position: 'absolute', left: W / 2, top: cy, width: 0, height: 0 }}>
           {tier >= 2 && !reduce ? particles.slice(0, tier === 2 ? 8 : particles.length).map((p, i) => <Particle key={i} pop={pop} t={t} {...p} />) : null}
@@ -124,7 +138,7 @@ function BurstView({ b }: { b: BurstShow }) {
 
         <Animated.View style={[{ position: 'absolute', left: 20, right: 20, top: cy + artSize / 2 + (tier === 1 ? 6 : 22), alignItems: 'center', gap: 4 }, text]}>
           <Text style={{ color: '#fff', fontFamily: 'Inter_800ExtraBold', fontSize: tier === 4 ? 34 : tier === 3 ? 26 : 18, letterSpacing: -0.8, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 12 }}>{b.name} ×{b.qty}</Text>
-          {tier >= 3 ? <Text style={{ color: GOLD.light, fontFamily: 'Inter_600SemiBold', fontSize: tier === 4 ? 17 : 15 }}>for @{b.creator}</Text> : null}
+          {tier >= 3 ? <Text style={{ color: GOLD.light, fontFamily: 'Inter_600SemiBold', fontSize: tier === 4 ? 17 : 15 }}>{xmas ? `Merry Christmas, @${b.creator}` : `for @${b.creator}`}</Text> : null}
         </Animated.View>
       </Animated.View>
     </Pressable>
