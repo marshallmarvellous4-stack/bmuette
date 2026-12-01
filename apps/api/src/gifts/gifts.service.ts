@@ -1,3 +1,4 @@
+import { FraudService } from './fraud.service';
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { ENV, Env } from '../config/env';
 import { requireTrading } from '../common/gates';
@@ -7,7 +8,7 @@ import { InteractionsService } from '../posts/interactions.service';
 
 @Injectable()
 export class GiftsService {
-  constructor(private db: Db, private notes: Notifications, private interactions: InteractionsService, @Inject(ENV) private env: Env) {}
+  constructor(private db: Db, private notes: Notifications, private interactions: InteractionsService, private fraud: FraudService, @Inject(ENV) private env: Env) {}
 
   async catalog() {
     const rows = await this.db.query(`select slug, name, coins, tier from gifts where active order by sort`);
@@ -52,6 +53,7 @@ export class GiftsService {
       return c.id as string;
     });
 
+    void this.fraud.afterGift(userId, post.author_id);
     const who = (await this.db.one<{ display_name: string }>(`select display_name from users where id = $1`, [userId]))?.display_name ?? 'Someone';
     await this.notes.notify({
       userId: post.author_id, actorId: userId, type: 'gift', postId, commentId, title: `${who} sent you ${input.qty > 1 ? `${input.qty} × ` : 'a '}${g.name}`, body: message,

@@ -73,10 +73,45 @@ export class AuthService {
     }
   }
 
+  // ---------- sign-in lockout ----------
+  // 8 wrong passwords within 15 minutes locks sign-in for that email for 15 minutes. It is counted per email, also for
+  // emails with no account, so the lock gives nothing away about who has one. A password reset lifts it.
+  private static readonly MAX_FAILS = 8;
+  private static readonly LOCK_MINUTES = 15;
+
+  private async minutesLocked(key: string): Promise<number> {
+    const r = await this.db.one<{ mins: number }>(`select ceil(extract(epoch from (locked_until - now())) / 60)::int as mins from login_failures where key = $1 and locked_until > now()`, [key]);
+    return r?.mins ?? 0;
+  }
+
+  private async recordFailure(key: string, userId: string | null) {
+    const r = await this.db.one<{ count: number; locked: boolean; fresh: boolean }>(
+      `insert into login_failures (key, count, first_at) values ($1, 1, now())
+       on conflict (key) do update set
+         count = case when login_failures.first_at < now() - make_interval(mins => $2) then 1 else login_failures.count + 1 end,
+         first_at = case when login_failures.first_at < now() - make_interval(mins => $2) then now() else login_failures.first_at end,
+         locked_until = case when (case when login_failures.first_at < now() - make_interval(mins => $2) then 1 else login_failures.count + 1 end) >= $3
+                             then now() + make_interval(mins => $2) else null end
+       returning count, (locked_until is not null) as locked, (count = $3) as fresh`,
+      [key, AuthService.LOCK_MINUTES, AuthService.MAX_FAILS]);
+    if (r?.locked && r.fresh && userId) {
+      const u = await this.db.one(`select email, display_name from users where id = $1`, [userId]);
+      if (u) void this.mail.send(u.email, 'Someone is trying to sign in to your BMUETTE account', `Hi ${u.display_name},\n\nThere were several wrong password attempts on your account, so we paused sign-in for ${AuthService.LOCK_MINUTES} minutes. If this was you, wait and try again, or reset your password in the app. If it was not you, reset your password now so only you can get in.\n\nThe BMUETTE team`).catch(() => undefined);
+    }
+    if (Math.random() < 0.02) void this.db.query(`delete from login_failures where first_at < now() - interval '1 day' and (locked_until is null or locked_until < now())`).catch(() => undefined);
+  }
+
   async login(email: string, password: string) {
+    const key = email.trim().toLowerCase();
+    const wait = await this.minutesLocked(key);
+    if (wait) throw new HttpException(`Too many wrong attempts. Try again in ${wait} minute${wait === 1 ? '' : 's'}, or reset your password.`, 429);
     const row = await this.db.one(`select * from users where lower(email) = lower($1) and deleted_at is null`, [email.trim()]);
     const ok = await verifyPassword(password, row?.password_hash ?? DUMMY_HASH);
-    if (!row || !ok) throw new UnauthorizedException('Wrong email or password');
+    if (!row || !ok) {
+      await this.recordFailure(key, row?.id ?? null);
+      throw new UnauthorizedException('Wrong email or password');
+    }
+    await this.db.query(`delete from login_failures where key = $1`, [key]);
     if (row.banned_at) throw new ForbiddenException('This account has been suspended. Contact support if you think this is a mistake.');
     return { user: toPublicUser(row), ...(await this.issue(row.id)) };
   }
@@ -176,6 +211,7 @@ export class AuthService {
     if (!u || !(await this.useCode(u.id, 'reset_password', code))) throw new BadRequestException('That code is wrong or has expired');
     await this.db.query(`update users set password_hash = $2, email_verified_at = coalesce(email_verified_at, now()) where id = $1`, [u.id, await hashPassword(newPassword)]);
     await this.revokeAll(u.id);
+    await this.db.query(`delete from login_failures where key = $1`, [u.email.trim().toLowerCase()]);
     await this.mail.send(u.email, 'Your BMUETTE password was changed', `Hi ${u.display_name},\n\nYour password was just changed. If this was not you, reset it again now and contact ${this.env.SUPPORT_EMAIL}.`);
     return { ok: true };
   }

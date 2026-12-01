@@ -55,10 +55,11 @@ export class PayoutsService {
 
   async request(merchantId: string, input: { currency: string; amountMinor?: number }) {
     const created = await this.db.tx(async (tx) => {
-      const m = (await tx.query(`select payout_details, email_verified_at, is_adult, banned_at from users where id = $1 and deleted_at is null for update`, [merchantId]))[0];
+      const m = (await tx.query(`select payout_details, email_verified_at, is_adult, banned_at, payout_hold_reason from users where id = $1 and deleted_at is null for update`, [merchantId]))[0];
       if (!m || m.banned_at) throw new BadRequestException('This account cannot take payouts');
       if (!m.email_verified_at) throw new BadRequestException('Verify your email before taking a payout');
       if (!m.is_adult) throw new BadRequestException('You must be 18 or over to take a payout');
+      if (m.payout_hold_reason) throw new BadRequestException('Your payouts are paused while we review recent activity on your account. We will contact you by email.');
       if (!m.payout_details) throw new BadRequestException('Add your bank details first');
       const [{ available }] = await tx.query(
         `select coalesce(sum(amount_minor) filter (where available_at <= now()), 0)::int8 as available from merchant_ledger where merchant_id = $1 and currency = $2`,

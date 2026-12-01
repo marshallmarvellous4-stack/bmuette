@@ -133,3 +133,8 @@ Not built yet: Stories (the feed has a Following | For You switch instead), ship
 music licensing (the sound library ships a few generated loops; licensed music is your responsibility), video trimming that re-encodes the file (trim, filter and text are applied when playing).
 
 The mobile app (`apps/mobile`) is built and was driven end to end in a browser against this backend; it has not been run on a physical phone yet, so haptics and animation feel are unchecked.
+
+## Sign-in lockout and gift fraud alerts
+
+- **Lockout:** 8 wrong passwords for an email within 15 minutes pauses sign-in for that email for 15 minutes (HTTP 429). It works the same for emails with no account, so it reveals nothing. The owner gets an email. Resetting the password lifts it. Numbers live at the top of `apps/api/src/auth/auth.service.ts`.
+- **Gift fraud alerts:** gifts are never blocked. `apps/api/src/gifts/fraud.service.ts` raises an alert for brand-new accounts spending or buying a lot, one person pouring coins into one creator, a new creator receiving a windfall, and two accounts gifting each other in circles. High alerts pause that person's payouts. Staff decide under Admin → Payouts & refunds: "False alarm" resumes payouts, "It is fraud" keeps them paused. Thresholds are in the same file.

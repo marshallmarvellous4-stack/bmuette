@@ -88,7 +88,7 @@ let o3 = '';
 async function main() {
   await listen(flw, 3102); await listen(ai, 3101);
   const pool = new Pool({ connectionString: DB });
-  await pool.query('truncate users, media_assets, payment_events, searches, email_outbox, admin_actions, error_log restart identity cascade');
+  await pool.query('truncate users, media_assets, payment_events, searches, email_outbox, admin_actions, error_log, login_failures restart identity cascade');
   await pool.query('update sounds set use_count = 0');
 
   const env = {
@@ -906,6 +906,60 @@ async function main() {
     // someone who is not a shop can earn and be paid
     const bpost = await call('POST', '/posts', { token: tb, body: { kind: 'photo', caption: 'My fit', mediaIds: [(await upload(tb, 'image', 'fit')).id] } });
     ok(bpost.status === 201, 'a normal creator posts');
+
+    section('Sign-in lockout');
+    await mk('lockme'); await mk('bystander');
+    for (let i = 0; i < 8; i++) await call('POST', '/auth/login', { body: { email: 'lockme@test.dev', password: 'nope nope nope' } });
+    const locked = await call('POST', '/auth/login', { body: { email: 'lockme@test.dev', password: 'correct horse' } });
+    ok(locked.status === 429 && locked.json.message.includes('minute'), 'eight wrong passwords lock sign-in, even for the right password');
+    ok((await call('POST', '/auth/login', { body: { email: 'bystander@test.dev', password: 'correct horse' } })).status === 200, 'other accounts are not affected');
+    for (let i = 0; i < 8; i++) await call('POST', '/auth/login', { body: { email: 'ghost@test.dev', password: 'nope nope nope' } });
+    ok((await call('POST', '/auth/login', { body: { email: 'ghost@test.dev', password: 'whatever pass' } })).status === 429, 'an email with no account locks the same way, so the lock reveals nothing');
+    await new Promise((r) => setTimeout(r, 600));
+    ok((await emails('lockme@test.dev')).some((m: any) => JSON.stringify(m).includes('several wrong password attempts')), 'the owner is emailed when their account is locked');
+    await call('POST', '/auth/forgot-password', { body: { email: 'lockme@test.dev' } });
+    const lockCode = codeIn((await emails('lockme@test.dev')).find((m: any) => JSON.stringify(m).includes('reset code')));
+    ok((await call('POST', '/auth/reset-password', { body: { email: 'lockme@test.dev', code: lockCode, password: 'a fresh password' } })).status === 200
+      && (await call('POST', '/auth/login', { body: { email: 'lockme@test.dev', password: 'a fresh password' } })).status === 200, 'a password reset lifts the lock');
+    await pool.query(`update login_failures set first_at = now() - interval '20 minutes', locked_until = now() - interval '1 minute' where key = 'ghost@test.dev'`);
+    ok((await call('POST', '/auth/login', { body: { email: 'ghost@test.dev', password: 'whatever pass' } })).status === 401, 'the lock ends by itself after 15 minutes');
+
+    section('Gift fraud alerts');
+    const f1 = await mk('fraudone'), f2 = await mk('fraudtwo');
+    const wait = () => new Promise((r) => setTimeout(r, 500));
+    const flags = async (st = 'open') => (await call('GET', `/admin/api/fraud?status=${st}`, { token: ta })).json.items;
+    ok((await call('GET', '/admin/api/fraud', { token: tb })).status === 403, 'only admins see fraud alerts');
+    const f1post = await call('POST', '/posts', { token: f1.accessToken, body: { kind: 'photo', caption: 'one', mediaIds: [(await upload(f1.accessToken, 'image', 'f1')).id] } });
+    const f2post = await call('POST', '/posts', { token: f2.accessToken, body: { kind: 'photo', caption: 'two', mediaIds: [(await upload(f2.accessToken, 'image', 'f2')).id] } });
+    await pool.query(`insert into wallets (user_id, coins) select id, 20000 from users where username in ('fraudone','fraudtwo') on conflict (user_id) do update set coins = 20000`);
+    ok((await call('POST', `/posts/${f2post.json.id}/gifts`, { token: f1.accessToken, body: { gift: 'supernova', qty: 1 } })).status === 201, 'a new account gifts 500 coins');
+    await wait();
+    let fopen = await flags();
+    ok(fopen.some((f: any) => f.kind === 'new_account_spending' && f.severity === 'medium' && f.subject.username === 'fraudone'), 'a brand-new account spending 500 coins raises a medium alert');
+    ok(!fopen.some((f: any) => f.subject.payoutsPaused), 'a medium alert does not pause anyone');
+    for (let i = 0; i < 4; i++) await call('POST', `/posts/${f2post.json.id}/gifts`, { token: f1.accessToken, body: { gift: 'orbit', qty: 1 } });
+    await call('POST', `/posts/${f2post.json.id}/gifts`, { token: f1.accessToken, body: { gift: 'supernova', qty: 1 } });
+    await wait();
+    fopen = await flags();
+    const conc = fopen.find((f: any) => f.kind === 'concentrated_gifting' && f.subject.username === 'fraudtwo');
+    ok(conc && conc.severity === 'high' && conc.coins >= 5000 && conc.other.username === 'fraudone', 'pouring 5000+ coins into one creator raises a high alert');
+    ok(fopen.filter((f: any) => f.kind === 'concentrated_gifting').length === 1, 'repeat activity updates the alert instead of piling up new ones');
+    ok(fopen.some((f: any) => f.kind === 'new_creator_windfall' && f.subject.username === 'fraudtwo'), 'a brand-new creator receiving thousands of coins is flagged');
+    const heldTry = await call('POST', '/merchant/payouts', { token: f2.accessToken, body: { currency: 'NGN' } });
+    ok(heldTry.status === 400 && heldTry.json.message.includes('paused'), 'a high alert pauses that creator\'s payouts');
+    ok((await call('POST', `/posts/${f1post.json.id}/gifts`, { token: f2.accessToken, body: { gift: 'gem', qty: 5 } })).status === 201, 'gifts are never blocked, only watched');
+    await wait();
+    fopen = await flags();
+    ok(fopen.some((f: any) => f.kind === 'circular_gifting' && f.subject.username === 'fraudone' && f.severity === 'high'), 'two accounts gifting each other in circles raises a high alert');
+    const dis = await call('POST', `/admin/api/fraud/${conc.id}/resolve`, { token: ta, body: { decision: 'dismiss', note: 'friends' } });
+    ok(dis.status === 200 && (await call('POST', `/admin/api/fraud/${conc.id}/resolve`, { token: ta, body: { decision: 'dismiss' } })).status === 404, 'staff can dismiss an alert, once');
+    const resumed = await call('POST', '/merchant/payouts', { token: f2.accessToken, body: { currency: 'NGN' } });
+    ok(!JSON.stringify(resumed.json).includes('paused'), 'dismissing the alert lets payouts resume');
+    const circ = (await flags()).find((f: any) => f.kind === 'circular_gifting');
+    ok((await call('POST', `/admin/api/fraud/${circ.id}/resolve`, { token: ta, body: { decision: 'confirm', note: 'wash gifting' } })).status === 200
+      && (await call('POST', '/merchant/payouts', { token: f1.accessToken, body: { currency: 'NGN' } })).json.message.includes('paused'), 'confirming fraud keeps payouts paused');
+    ok((await flags('confirmed')).length === 1 && (await flags('dismissed')).length === 1, 'resolved alerts are kept for the record');
+    ok((await call('GET', '/admin/api/fraud', { token: ta })).json.counts.open >= 1, 'the dashboard can show how many alerts are fopen');
 
     section('Account deletion');
     await pool.query(`update order_items set fulfilment = 'delivered'`); // nothing left to ship

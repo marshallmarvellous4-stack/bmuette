@@ -1,3 +1,4 @@
+import { FraudService } from './fraud.service';
 import { BadGatewayException, BadRequestException, Inject, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ENV, Env } from '../config/env';
 import { requireTrading } from '../common/gates';
@@ -18,7 +19,7 @@ type Cur = 'NGN' | 'USD';
 @Injectable()
 export class WalletService {
   private log = new Logger('Wallet');
-  constructor(private db: Db, private stripe: StripeGateway, private flw: FlutterwaveGateway, private notes: Notifications, @Inject(ENV) private env: Env) {}
+  constructor(private db: Db, private stripe: StripeGateway, private flw: FlutterwaveGateway, private notes: Notifications, private fraud: FraudService, @Inject(ENV) private env: Env) {}
 
   async balance(userId: string) {
     const w = await this.db.one<{ coins: number }>(`select coins from wallets where user_id = $1`, [userId]);
@@ -81,6 +82,7 @@ export class WalletService {
       await tx.query(`insert into coin_ledger (user_id, delta, kind, ref) values ($1,$2,'purchase',$3)`, [p.user_id, p.coins, id]);
       return p;
     });
+    if (done) void this.fraud.afterPurchase(done.user_id);
     if (done) await this.notes.notify({ userId: done.user_id, type: 'system', title: 'Coins added', body: `${done.coins} coins are in your wallet.` });
     return !!done;
   }

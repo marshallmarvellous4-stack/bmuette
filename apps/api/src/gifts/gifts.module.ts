@@ -4,7 +4,9 @@ import { FlutterwaveGateway, StripeGateway } from '../payments/gateways';
 import { PostsModule } from '../posts/posts.module';
 import { GiftsController } from './gifts.controller';
 import { GiftsService } from './gifts.service';
+import { FraudService } from './fraud.service';
+import { AdminGuard } from '../admin/admin.guard';
 import { WalletService } from './wallet.service';
 
-@Module({ imports: [PostsModule], controllers: [GiftsController], providers: [GiftsService, WalletService, AuthGuard, StripeGateway, FlutterwaveGateway], exports: [WalletService] })
+@Module({ imports: [PostsModule], controllers: [GiftsController], providers: [GiftsService, WalletService, FraudService, AdminGuard, AuthGuard, StripeGateway, FlutterwaveGateway], exports: [WalletService] })
 export class GiftsModule {}
