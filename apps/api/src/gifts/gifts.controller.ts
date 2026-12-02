@@ -1,10 +1,11 @@
 import { Body, Controller, Get, HttpCode, NotFoundException, Param, ParseIntPipe, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
-import { AuthGuard, UserId } from '../common/auth.guard';
+import { AuthGuard, MaybeUserId, OptionalAuthGuard, UserId } from '../common/auth.guard';
 import { ZodPipe } from '../common/zod.pipe';
 import { AdminGuard } from '../admin/admin.guard';
 import { FraudService } from './fraud.service';
 import { GiftsService } from './gifts.service';
+import { LeaderboardService } from './leaderboard.service';
 import { WalletService } from './wallet.service';
 
 const send = z.object({ gift: z.string().min(2).max(30), qty: z.number().int().min(1).max(99).default(1), message: z.string().trim().max(140).optional() });
@@ -13,7 +14,7 @@ const buy = z.object({ packId: z.string().min(3).max(30), currency: z.enum(['NGN
 
 @Controller()
 export class GiftsController {
-  constructor(private gifts: GiftsService, private wallet: WalletService, private fraud: FraudService) {}
+  constructor(private gifts: GiftsService, private wallet: WalletService, private fraud: FraudService, private boards: LeaderboardService) {}
 
   // ---- staff: gift fraud alerts
   @Get('admin/api/fraud') @UseGuards(AdminGuard) async fraudList(@Query('status') status?: string) {
@@ -26,6 +27,14 @@ export class GiftsController {
     if (!r) throw new NotFoundException('That alert is already closed');
     return r;
   }
+
+  // ---- leaderboards and challenges
+  @Get('leaderboards/gifts') @UseGuards(OptionalAuthGuard)
+  leaderboard(@MaybeUserId() u: string | undefined, @Query('board') board?: string, @Query('period') period?: string) {
+    return this.boards.gifts(board === 'creators' ? 'creators' : 'gifters', period === 'week' || period === 'all' ? period : 'month', u);
+  }
+  @Get('challenges/current') @UseGuards(OptionalAuthGuard) challenge(@MaybeUserId() u: string | undefined) { return this.boards.current(u); }
+  @Get('challenges/:slug') @UseGuards(OptionalAuthGuard) standings(@MaybeUserId() u: string | undefined, @Param('slug') slug: string) { return this.boards.standings(slug.slice(0, 60), u); }
 
   @Get('gifts') @UseGuards(AuthGuard) catalog() { return this.gifts.catalog(); }
   @Get('wallet') @UseGuards(AuthGuard) async getWallet(@UserId() u: string) { return { ...(await this.wallet.balance(u)), packs: this.wallet.packs() }; }

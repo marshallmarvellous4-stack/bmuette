@@ -3,6 +3,7 @@ import { Platform, ScrollView, TextInput, View, useWindowDimensions } from 'reac
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ChallengeBanner } from '@/components/ChallengeBanner';
 import { LoadingMark } from '@/components/Illustrations';
 import { ProductCard } from '@/components/ProductCard';
 import { Tiles } from '@/components/PostTile';
@@ -79,6 +80,7 @@ export default function Search() {
         </ScrollView>
       ) : (
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 26, paddingBottom: insets.bottom + 30 }}>
+          <ChallengeBanner />
           <View style={{ gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name="trending" size={20} color="#fff" /><Text variant="heading">Trending now</Text></View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

@@ -1,5 +1,5 @@
 export type PublicUser = { id: string; username: string; displayName: string; bio: string; avatarUrl: string | null; country: string | null; isMerchant: boolean; followerCount: number; followingCount: number };
-export type Me = PublicUser & { email: string; isAdmin: boolean; emailVerified: boolean; isAdult: boolean; merchant: { shopName: string; slug: string; verified: boolean } | null };
+export type Me = PublicUser & { email: string; isAdmin: boolean; emailVerified: boolean; isAdult: boolean; hideGiftRank?: boolean; merchant: { shopName: string; slug: string; verified: boolean } | null };
 export type Profile = PublicUser & { postCount: number; merchant: { shopName: string; slug: string; verified: boolean } | null; viewer: { following: boolean; followsYou: boolean; blocked: boolean } | null };
 export type AuthResult = { user: Me; accessToken: string; refreshToken: string };
 

@@ -961,6 +961,43 @@ async function main() {
     ok((await flags('confirmed')).length === 1 && (await flags('dismissed')).length === 1, 'resolved alerts are kept for the record');
     ok((await call('GET', '/admin/api/fraud', { token: ta })).json.counts.open >= 1, 'the dashboard can show how many alerts are fopen');
 
+    section('Gift leaderboards and the Detty December challenge');
+    const lbd = await call('GET', '/leaderboards/gifts?board=gifters&period=month', { token: ta });
+    ok(lbd.status === 200 && lbd.json.items.length > 0 && lbd.json.items[0].rank === 1 && lbd.json.items.every((r: any, i: number, a: any[]) => i === 0 || a[i - 1].coins >= r.coins), 'the gifters board lists people from the most coins to the least');
+    ok(!lbd.json.items.some((r: any) => ['fraudone', 'fraudtwo'].includes(r.user.username)), 'people under a high fraud alert are left off the board');
+    ok(lbd.json.items.every((r: any) => r.user.username && 'coins' in r && !('email' in r.user)), 'rows show a name and coins and nothing private');
+    const lbAnon = await call('GET', '/leaderboards/gifts?board=creators&period=all');
+    ok(lbAnon.status === 200 && lbAnon.json.me === null && lbAnon.json.items.length > 0, 'the creators board is public and has no "me" for a visitor');
+    const lbMe = await call('GET', '/leaderboards/gifts?board=gifters&period=month', { token: tb });
+    ok(lbMe.json.me && typeof lbMe.json.me.coins === 'number', 'a signed-in person sees their own spot');
+    const lbBad = await call('GET', '/leaderboards/gifts?board=nonsense&period=forever', { token: ta });
+    ok(lbBad.status === 200 && lbBad.json.board === 'gifters' && lbBad.json.period === 'month', 'unknown options fall back to the defaults');
+    const topUser = lbd.json.items[0].user.username;
+    const topTok = (await call('POST', '/auth/login', { body: { email: `${topUser}@test.dev`, password: 'correct horse' } })).json.accessToken;
+    if (topTok) {
+      await call('PATCH', '/me', { token: topTok, body: { hideGiftRank: true } });
+      const hid = await call('GET', '/leaderboards/gifts?board=gifters&period=week', { token: topTok });
+      ok(!hid.json.items.some((r: any) => r.user.username === topUser) && hid.json.me.hidden === true, 'someone who hides from the board is left off it and told so');
+      await call('PATCH', '/me', { token: topTok, body: { hideGiftRank: false } });
+    }
+
+    await pool.query(`update challenges set starts_at = now() - interval '1 day', ends_at = now() + interval '10 days' where slug = 'detty-december'`);
+    const ch1 = await mk('chalone'), ch2 = await mk('chaltwo'), chgift2 = await mk('chalgift');
+    const chentry = async (u: any, tags: string[], label: string) => call('POST', '/posts', { token: u.accessToken, body: { kind: 'photo', caption: label, tags, mediaIds: [(await upload(u.accessToken, 'image', label)).id] } });
+    const che1 = await chentry(ch1, ['BMUETTEDecember', 'owambe'], 'ch1'); await chentry(ch2, ['bmuettedecember'], 'ch2'); await chentry(ch2, ['other'], 'c2b');
+    await pool.query(`insert into wallets (user_id, coins) select id, 1000 from users where username = 'chalgift' on conflict (user_id) do update set coins = 1000`);
+    ok((await call('POST', `/posts/${che1.json.id}/gifts`, { token: chgift2.accessToken, body: { gift: 'gem', qty: 5 } })).status === 201, 'a gift lands on a challenge chentry');
+    const chcur = await call('GET', '/challenges/current', { token: ch1.accessToken });
+    ok(chcur.status === 200 && chcur.json.challenge.slug === 'detty-december' && chcur.json.challenge.status === 'live' && chcur.json.challenge.daysLeft >= 10 && chcur.json.challenge.tag === 'bmuettedecember', 'the current challenge is Detty December and it is live');
+    ok(chcur.json.challenge.entries === 2 && chcur.json.challenge.creators === 2 && chcur.json.challenge.coins === 100 && chcur.json.challenge.joined === true, 'it counts entries, creators and coins, and knows you joined');
+    ok((await call('GET', '/challenges/current', { token: tb })).json.challenge.joined === false, 'someone who has not posted a tagged chentry has not joined');
+    const chst = await call('GET', '/challenges/detty-december', { token: ch2.accessToken });
+    ok(chst.status === 200 && chst.json.items[0].user.username === 'chalone' && chst.json.items[0].coins === 100 && chst.json.items[0].rank === 1 && chst.json.items[1].user.username === 'chaltwo' && chst.json.items[1].coins === 0, 'entrants rank by gifts received on their tagged posts');
+    ok(chst.json.me.rank === 2 && chst.json.me.entries === 1, 'an entrant sees their own rank, and only tagged posts count');
+    ok(chst.json.challenge.entries === 2 && chst.json.challenge.coins === 100 && chst.json.challenge.joined === true, 'the challenge page carries its own totals and whether you joined');
+    ok((await call('GET', '/challenges/nope')).status === 404, 'an unknown challenge is a 404');
+    await pool.query(`update challenges set starts_at = '2026-12-01 00:00:00+01', ends_at = '2027-01-05 00:00:00+01' where slug = 'detty-december'`);
+
     section('Account deletion');
     await pool.query(`update order_items set fulfilment = 'delivered'`); // nothing left to ship
     ok((await call('POST', '/me/delete', { token: tc, body: { password: 'wrong password' } })).status === 401, 'deleting needs the right password');

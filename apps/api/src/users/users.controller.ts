@@ -10,6 +10,7 @@ const update = z.object({
   bio: z.string().max(300).optional(),
   country: z.string().length(2).optional(),
   avatarMediaId: z.string().uuid().nullable().optional(),
+  hideGiftRank: z.boolean().optional(),
 });
 
 @Controller()

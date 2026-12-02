@@ -22,14 +22,14 @@ import { Icon } from '@/theme/icons';
 import { colors, radius } from '@/theme/tokens';
 
 export default function Compose() {
-  const { kind: kindParam } = useLocalSearchParams<{ kind?: string }>();
+  const { kind: kindParam, tag: tagParam } = useLocalSearchParams<{ kind?: string; tag?: string }>();
   const kind: 'video' | 'photo' = kindParam === 'photo' ? 'photo' : 'video';
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const [file, setFile] = useState<PickedFile | null>(null);
   const [caption, setCaption] = useState('');
-  const [tags, setTags] = useState('');
+  const [tags, setTags] = useState(tagParam ? String(tagParam).replace(/[^\p{L}\p{N}_]/gu, '') : '');
   const [durationMs, setDurationMs] = useState(0);
   const [sound, setSound] = useState<Sound | null>(null);
   const [soundVol, setSoundVol] = useState(70);

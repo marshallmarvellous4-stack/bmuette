@@ -138,3 +138,8 @@ The mobile app (`apps/mobile`) is built and was driven end to end in a browser a
 
 - **Lockout:** 8 wrong passwords for an email within 15 minutes pauses sign-in for that email for 15 minutes (HTTP 429). It works the same for emails with no account, so it reveals nothing. The owner gets an email. Resetting the password lifts it. Numbers live at the top of `apps/api/src/auth/auth.service.ts`.
 - **Gift fraud alerts:** gifts are never blocked. `apps/api/src/gifts/fraud.service.ts` raises an alert for brand-new accounts spending or buying a lot, one person pouring coins into one creator, a new creator receiving a windfall, and two accounts gifting each other in circles. High alerts pause that person's payouts. Staff decide under Admin → Payouts & refunds: "False alarm" resumes payouts, "It is fraud" keeps them paused. Thresholds are in the same file.
+
+## Gift leaderboard and challenges
+
+- **Leaderboard** (`GET /leaderboards/gifts?board=gifters|creators&period=week|month|all`): ranks by coins sent or received. Weeks and months follow Lagos time. People under a high fraud alert, banned or deleted accounts are left off. Anyone can hide from the gifters board in Settings.
+- **Challenges** live in the `challenges` table (title, hashtag, dates, prize text). Detty December is seeded in migration `014` (`#bmuettedecember`, 1 Dec 2026 to 5 Jan 2027). To run another one, insert a row. A creator ranks by gifts received on posts that carry the hashtag during the window. The prize text is only a label: the BMUETTE team picks and features the winners by hand.

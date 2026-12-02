@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
 import { Press, Text } from '@/components/ui';
+import { useChallenge } from '@/api/leaderboards';
 import { Icon, type IconName } from '@/theme/icons';
 import { colors, radius } from '@/theme/tokens';
 
@@ -21,6 +22,7 @@ function Option({ icon, title, sub, onPress }: { icon: IconName; title: string; 
 export default function CreateSheet() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const ch = useChallenge().data?.challenge;
   const go = (path: '/compose' | '/sell', kind?: 'video' | 'photo') => { router.replace(kind ? { pathname: path as '/compose', params: { kind } } : (path as '/sell')); };
   return (
     <View style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end' }]}>
@@ -32,6 +34,7 @@ export default function CreateSheet() {
         <Text variant="heading" tone="card" style={{ marginBottom: 4 }}>Create</Text>
         <Option icon="video" title="Post a video" sub="Share a clip people can watch and act on" onPress={() => go('/compose', 'video')} />
         <Option icon="image" title="Post a photo" sub="Show something worth saving" onPress={() => go('/compose', 'photo')} />
+        {ch && ch.status === 'live' ? <Option icon="star" title={`Join ${ch.title}`} sub={`Post with #${ch.tag} and win gifts`} onPress={() => router.replace(`/challenge/${ch.slug}`)} /> : null}
         <Option icon="bag" title="Sell a product" sub="List something in the market" onPress={() => go('/sell')} />
       </Animated.View>
     </View>

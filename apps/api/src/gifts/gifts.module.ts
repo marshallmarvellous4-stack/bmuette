@@ -6,7 +6,8 @@ import { GiftsController } from './gifts.controller';
 import { GiftsService } from './gifts.service';
 import { FraudService } from './fraud.service';
 import { AdminGuard } from '../admin/admin.guard';
+import { LeaderboardService } from './leaderboard.service';
 import { WalletService } from './wallet.service';
 
-@Module({ imports: [PostsModule], controllers: [GiftsController], providers: [GiftsService, WalletService, FraudService, AdminGuard, AuthGuard, StripeGateway, FlutterwaveGateway], exports: [WalletService] })
+@Module({ imports: [PostsModule], controllers: [GiftsController], providers: [GiftsService, LeaderboardService, WalletService, FraudService, AdminGuard, AuthGuard, StripeGateway, FlutterwaveGateway], exports: [WalletService] })
 export class GiftsModule {}

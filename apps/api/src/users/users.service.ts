@@ -13,10 +13,10 @@ export class UsersService {
     const row = await this.db.one(`select * from users where id = $1 and deleted_at is null`, [userId]);
     if (!row) throw new NotFoundException();
     const merchant = await this.db.one(`select shop_name, slug, verified from merchants where user_id = $1`, [userId]);
-    return { ...toPublicUser(row), email: row.email, isAdmin: row.is_admin, emailVerified: !!row.email_verified_at, isAdult: row.is_adult, merchant: merchant ? { shopName: merchant.shop_name, slug: merchant.slug, verified: merchant.verified } : null };
+    return { ...toPublicUser(row), email: row.email, isAdmin: row.is_admin, emailVerified: !!row.email_verified_at, hideGiftRank: !!row.hide_gift_rank, isAdult: row.is_adult, merchant: merchant ? { shopName: merchant.shop_name, slug: merchant.slug, verified: merchant.verified } : null };
   }
 
-  async updateMe(userId: string, input: { displayName?: string; bio?: string; country?: string; avatarMediaId?: string | null }) {
+  async updateMe(userId: string, input: { displayName?: string; bio?: string; country?: string; avatarMediaId?: string | null; hideGiftRank?: boolean }) {
     let avatarUrl: string | null | undefined;
     if (input.avatarMediaId !== undefined) {
       if (input.avatarMediaId === null) avatarUrl = null;
@@ -28,9 +28,9 @@ export class UsersService {
     }
     await this.db.query(
       `update users set display_name = coalesce($2, display_name), bio = coalesce($3, bio), country = coalesce($4, country),
-              avatar_url = case when $5::boolean then $6 else avatar_url end
+              avatar_url = case when $5::boolean then $6 else avatar_url end, hide_gift_rank = coalesce($7, hide_gift_rank)
         where id = $1`,
-      [userId, input.displayName ?? null, input.bio ?? null, input.country?.toUpperCase() ?? null, avatarUrl !== undefined, avatarUrl ?? null],
+      [userId, input.displayName ?? null, input.bio ?? null, input.country?.toUpperCase() ?? null, avatarUrl !== undefined, avatarUrl ?? null, input.hideGiftRank ?? null],
     );
     return this.me(userId);
   }

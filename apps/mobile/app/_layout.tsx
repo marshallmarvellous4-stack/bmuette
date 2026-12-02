@@ -75,6 +75,8 @@ export default function RootLayout() {
             <Stack.Screen name="orders/[id]" />
             <Stack.Screen name="shop-admin" />
             <Stack.Screen name="wallet" />
+            <Stack.Screen name="leaderboard" />
+            <Stack.Screen name="challenge/[slug]" />
             <Stack.Screen name="earnings" />
             <Stack.Screen name="profile/[username]" />
             <Stack.Screen name="post/[id]" />

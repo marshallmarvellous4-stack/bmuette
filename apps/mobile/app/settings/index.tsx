@@ -4,6 +4,7 @@ import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { Page } from '@/components/Page';
 import { Row, Section, ToggleRow } from '@/components/SettingsBits';
+import { api } from '@/api/client';
 import { confirm } from '@/lib/moderation';
 import { openLegal } from '@/lib/legal';
 import { useAuth } from '@/state/auth';
@@ -24,7 +25,9 @@ export default function Settings() {
       </Section>
       <Section title="Coins & earnings">
         <Row icon="coin" label="Wallet" value="Buy coins to send gifts" onPress={() => router.push('/wallet')} />
-        <Row icon="gift" label="Gift earnings" value="Gifts you received and payouts" onPress={() => router.push('/earnings')} last />
+        <Row icon="gift" label="Gift earnings" value="Gifts you received and payouts" onPress={() => router.push('/earnings')} />
+        <Row icon="trending" label="Leaderboard" value="Top gifters and top creators" onPress={() => router.push('/leaderboard')} />
+        <ToggleRow icon="eye" label="Hide me from Top gifters" hint="You can still send gifts, your name just stays off the board" value={!!user.hideGiftRank} onChange={(v) => { void api('/me', { method: 'PATCH', body: { hideGiftRank: v } }).then(() => useAuth.getState().refreshMe()).catch(() => {}); }} last />
       </Section>
       <Section title="App">
         <Row icon="bell" label="Notifications" value="Choose what can buzz your phone" onPress={() => router.push('/settings/notifications')} />
