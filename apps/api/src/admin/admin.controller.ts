@@ -7,6 +7,7 @@ import { AdminService } from './admin.service';
 import { ModerationService, REPORT_ACTIONS } from './moderation.service';
 
 const resolve = z.object({ action: z.enum(REPORT_ACTIONS), note: z.string().trim().max(300).optional() });
+const verifyBody = z.object({ note: z.string().trim().max(300).optional() });
 const ban = z.object({ reason: z.string().trim().min(3).max(300) });
 const postStatus = z.object({ status: z.enum(['published', 'held', 'removed']) });
 
@@ -31,6 +32,10 @@ export class AdminController {
   resolve(@UserId() admin: string, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(resolve)) b: z.infer<typeof resolve>) { return this.mod.resolve(admin, id, b.action, b.note); }
   @Post('users/:id/ban') @HttpCode(200)
   ban(@UserId() admin: string, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(ban)) b: z.infer<typeof ban>) { return this.mod.ban(admin, id, b.reason); }
+  @Post('users/:id/verify') @HttpCode(200)
+  verify(@UserId() admin: string, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(verifyBody)) b: z.infer<typeof verifyBody>) { return this.mod.setVerified(admin, id, true, b.note); }
+  @Post('users/:id/unverify') @HttpCode(200)
+  unverify(@UserId() admin: string, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(verifyBody)) b: z.infer<typeof verifyBody>) { return this.mod.setVerified(admin, id, false, b.note); }
   @Post('users/:id/unban') @HttpCode(200)
   unban(@UserId() admin: string, @Param('id', ParseUUIDPipe) id: string) { return this.mod.unban(admin, id); }
   @Post('posts/:id/status') @HttpCode(200)

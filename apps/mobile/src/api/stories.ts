@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 
-export type StoryUser = { id: string; username: string; displayName: string; avatarUrl: string | null };
+export type StoryUser = { id: string; username: string; displayName: string; avatarUrl: string | null; verified?: boolean };
 export type StoryRow = { user: StoryUser; count: number; unseen: number; latestAt: string; own: boolean };
 export type Story = {
   id: string; kind: 'image' | 'video'; url: string | null; thumbUrl: string | null; width: number | null; height: number | null; durationMs: number | null;

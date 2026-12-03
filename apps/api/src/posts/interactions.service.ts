@@ -104,7 +104,7 @@ export class InteractionsService {
     const limit = clampLimit(rawLimit, 20, 50);
     const c = decodeCursor(cursor);
     const rows = await this.db.query(
-      `select c.id, c.parent_id, c.body, c.created_at, c.kind, u.id as user_id, u.username, u.display_name, u.avatar_url,
+      `select c.id, c.parent_id, c.body, c.created_at, c.kind, u.id as user_id, u.username, u.display_name, u.avatar_url, u.verified_at,
               g.slug as g_slug, g.name as g_name, g.tier as g_tier, s.qty as g_qty, s.coins as g_coins, s.message as g_message
          from comments c join users u on u.id = c.user_id
          left join gift_sends s on s.id = c.gift_send_id left join gifts g on g.slug = s.gift_slug
@@ -118,7 +118,7 @@ export class InteractionsService {
       items: page.map((r) => ({
         id: r.id, parentId: r.parent_id, body: r.body, createdAt: r.created_at, kind: r.kind,
         gift: r.kind === 'gift' && r.g_slug ? { slug: r.g_slug, name: r.g_name, tier: r.g_tier, qty: r.g_qty, coins: r.g_coins, message: r.g_message } : null,
-        author: { id: r.user_id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url },
+        author: { id: r.user_id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url, verified: !!r.verified_at },
       })),
       nextCursor: rows.length > limit ? encodeCursor(page[page.length - 1].created_at, page[page.length - 1].id) : null,
     };

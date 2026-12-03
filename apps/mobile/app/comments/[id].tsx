@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { FlatList, KeyboardAvoidingView, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -103,7 +104,7 @@ export default function Comments() {
               <Pressable onLongPress={() => onHold(item)} delayLongPress={350} accessibilityHint="Press and hold for options" style={{ flexDirection: 'row', gap: 12 }}>
                 <Avatar name={item.author.displayName} uri={item.author.avatarUrl} size={36} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text variant="small" tone="mutedCard">@{item.author.username}  ·  {timeAgo(item.createdAt)}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Text variant="small" tone="mutedCard">@{item.author.username}</Text>{item.author.verified ? <VerifiedBadge size={13} /> : null}<Text variant="small" tone="mutedCard"> ·  {timeAgo(item.createdAt)}</Text></View>
                   <Text tone="card">{item.body}</Text>
                 </View>
               </Pressable>

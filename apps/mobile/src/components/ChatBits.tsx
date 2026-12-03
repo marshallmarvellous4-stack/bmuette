@@ -1,4 +1,5 @@
 import React from 'react';
+import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { View } from 'react-native';
 import { Image } from 'expo-image';
 import { Avatar, Press, Text } from './ui';
@@ -20,7 +21,7 @@ export function ConversationRow({ c, me, onPress }: { c: Conversation; me?: stri
       <Avatar name={c.with.displayName} uri={c.with.avatarUrl} size={54} />
       <View style={{ flex: 1, gap: 3 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text variant="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>{c.with.displayName}</Text>
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 }}><Text variant="bodyStrong" numberOfLines={1} style={{ flexShrink: 1 }}>{c.with.displayName}</Text>{c.with.verified ? <VerifiedBadge size={15} /> : null}</View>
           <Text variant="caption" tone={unread ? 'ink' : 'muted'}>{listTime(c.lastMessageAt)}</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

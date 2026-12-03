@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { Platform, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
@@ -64,7 +65,7 @@ export default function Search() {
             {tab === 'users' ? users.map((u) => (
               <Press key={u.id} haptic="tap" onPress={() => router.push(`/profile/${u.username}`)} accessibilityRole="button" accessibilityLabel={`Open ${u.displayName}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 10 }}>
                 <Avatar name={u.displayName} uri={u.avatarUrl} size={48} />
-                <View style={{ flex: 1 }}><Text variant="bodyStrong">{u.displayName}</Text><Text variant="small" tone="muted">@{u.username} · {compact(u.followerCount)} followers{u.isMerchant ? ' · Shop' : ''}</Text></View>
+                <View style={{ flex: 1 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Text variant="bodyStrong">{u.displayName}</Text>{u.verified ? <VerifiedBadge size={15} /> : null}</View><Text variant="small" tone="muted">@{u.username} · {compact(u.followerCount)} followers{u.isMerchant ? ' · Shop' : ''}</Text></View>
               </Press>
             )) : null}
           </ScrollView>

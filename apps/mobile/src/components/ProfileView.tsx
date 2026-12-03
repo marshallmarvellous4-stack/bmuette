@@ -1,4 +1,5 @@
 import React from 'react';
+import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { FlashList } from '@shopify/flash-list';
@@ -43,7 +44,7 @@ export function ProfileView({ username, own, onBack }: { username: string; own?:
         onPress={() => (profile.story ? router.push(`/story/${profile.username}`) : own ? router.push('/edit-profile') : undefined)}>
         <StoryRing name={profile.displayName} uri={profile.avatarUrl} size={96} state={profile.story ? (profile.story.unseen > 0 || own ? 'unseen' : 'seen') : 'none'} />
       </Press>
-      <Text variant="title">{profile.displayName}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text variant="title">{profile.displayName}</Text>{profile.verified ? <VerifiedBadge size={24} /> : null}</View>
       <Text tone="muted">@{profile.username}{profile.merchant ? `  ·  ${profile.merchant.shopName}` : ''}</Text>
       {profile.bio ? <Text style={{ textAlign: 'center' }}>{profile.bio}</Text> : null}
       <View style={{ flexDirection: 'row', gap: 12, marginTop: 6 }}>

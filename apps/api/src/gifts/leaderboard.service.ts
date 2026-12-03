@@ -9,7 +9,7 @@ const TOP = 20;
 
 // People whose gifting is under a high fraud alert are left off every board, so the boards cannot be bought with circular gifts.
 const clean = (col: string) => `not exists (select 1 from fraud_flags f where f.severity = 'high' and f.status in ('open','confirmed') and (f.subject_id = ${col} or f.other_id = ${col}))`;
-const person = (r: any) => ({ id: r.uid, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url });
+const person = (r: any) => ({ id: r.uid, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url, verified: !!r.verified_at });
 
 @Injectable()
 export class LeaderboardService {
@@ -29,7 +29,7 @@ export class LeaderboardService {
         select ${col} as uid, sum(s.coins)::int as coins from gift_sends s
          where ${since ? `s.created_at >= ${since}` : 'true'} group by 1
       ), ranked as (
-        select a.uid, a.coins, rank() over (order by a.coins desc) as rk, u.username, u.display_name, u.avatar_url
+        select a.uid, a.coins, rank() over (order by a.coins desc) as rk, u.username, u.display_name, u.avatar_url, u.verified_at
           from agg a join users u on u.id = a.uid
          where u.deleted_at is null and u.banned_at is null ${board === 'gifters' ? 'and not u.hide_gift_rank' : ''} and ${clean('a.uid')}
       )`;
@@ -94,7 +94,7 @@ export class LeaderboardService {
           from posts p left join lateral (select coalesce(sum(s.coins), 0) as coins from gift_sends s where s.post_id = p.id and s.created_at >= $2 and s.created_at < $3) g on true
          where p.status = 'published' and p.tags @> array[$1]::text[] and p.created_at >= $2 and p.created_at < $3 group by p.author_id
       ), ranked as (
-        select e.uid, e.entries, e.coins, rank() over (order by e.coins desc, e.entries desc) as rk, u.username, u.display_name, u.avatar_url
+        select e.uid, e.entries, e.coins, rank() over (order by e.coins desc, e.entries desc) as rk, u.username, u.display_name, u.avatar_url, u.verified_at
           from entrants e join users u on u.id = e.uid
          where u.deleted_at is null and u.banned_at is null and ${clean('e.uid')}
       )`;

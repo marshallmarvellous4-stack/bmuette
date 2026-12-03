@@ -148,3 +148,7 @@ The mobile app (`apps/mobile`) is built and was driven end to end in a browser a
 
 - **Profile picture:** Edit profile (own profile, or tap the avatar) lets people choose or take a square photo, change their name and bio, or remove the photo.
 - **Stories:** a photo or a video up to 60 seconds, visible for 24 hours. People add them from the profile, the "+" create sheet, or the row at the top of Inbox and Search. The row shows you first, then people you follow with unseen stories first. Viewers tap right or left to move, hold to pause. Authors see who viewed and can delete. Blocked people never see each other's stories. Expired stories are hidden by the API straight away (`apps/api/src/stories`), and the rows stay in the database until you choose to clean them up.
+
+## Verified badge
+
+Staff give or remove the blue tick in Admin → People ("Verify" / "Remove tick", with a note that goes in the audit log). Nobody can verify themselves. The tick shows on profiles, video posts, comments, search results, Inbox, leaderboards and stories (`VerifiedBadge` in the app). It is stored as `users.verified_at` (migration `016`). Banned accounts cannot be verified.

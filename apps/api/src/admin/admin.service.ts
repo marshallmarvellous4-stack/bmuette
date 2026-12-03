@@ -153,7 +153,7 @@ export class AdminService {
     const cur = decodeCursor(cursor);
     const like = q?.trim() ? `%${q.trim().replace(/[%_\\]/g, (c) => `\\${c}`)}%` : null;
     const rows = await this.db.query(
-      `select u.id, u.username, u.display_name, u.email, u.country, u.created_at, u.is_merchant, u.is_admin, u.follower_count, u.banned_at, u.email_verified_at,
+      `select u.id, u.username, u.display_name, u.email, u.country, u.created_at, u.is_merchant, u.is_admin, u.follower_count, u.banned_at, u.email_verified_at, u.verified_at,
               (select count(*)::int from posts p where p.author_id = u.id) as posts,
               (select count(*)::int from orders o where o.buyer_id = u.id and o.status = 'paid') as paid_orders,
               (select max(r.created_at) from refresh_tokens r where r.user_id = u.id) as last_seen
@@ -167,7 +167,7 @@ export class AdminService {
     const total = await this.db.one(`select count(*)::int as n from users where deleted_at is null`);
     return {
       total: num(total!.n),
-      items: page.map((r) => ({ id: r.id, username: r.username, displayName: r.display_name, email: r.email, country: r.country, createdAt: r.created_at, isMerchant: r.is_merchant, isAdmin: r.is_admin, banned: !!r.banned_at, emailVerified: !!r.email_verified_at, followers: r.follower_count, posts: r.posts, paidOrders: r.paid_orders, lastSeen: r.last_seen })),
+      items: page.map((r) => ({ id: r.id, username: r.username, displayName: r.display_name, email: r.email, country: r.country, createdAt: r.created_at, isMerchant: r.is_merchant, isAdmin: r.is_admin, verified: !!r.verified_at, banned: !!r.banned_at, emailVerified: !!r.email_verified_at, followers: r.follower_count, posts: r.posts, paidOrders: r.paid_orders, lastSeen: r.last_seen })),
       nextCursor: rows.length > limit && last ? encodeCursor(last.created_at, last.id) : null,
     };
   }

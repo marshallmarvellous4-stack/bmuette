@@ -36,13 +36,13 @@ export function ageOn(birthDate: string, today = new Date()): number {
 }
 
 export type PublicUser = {
-  id: string; username: string; displayName: string; bio: string; avatarUrl: string | null;
+  id: string; username: string; displayName: string; bio: string; avatarUrl: string | null; verified: boolean;
   country: string | null; isMerchant: boolean; followerCount: number; followingCount: number;
 };
 
 export function toPublicUser(r: any): PublicUser {
   return {
-    id: r.id, username: r.username, displayName: r.display_name, bio: r.bio, avatarUrl: r.avatar_url,
+    id: r.id, username: r.username, displayName: r.display_name, bio: r.bio, avatarUrl: r.avatar_url, verified: !!r.verified_at,
     country: r.country, isMerchant: r.is_merchant, followerCount: r.follower_count, followingCount: r.following_count,
   };
 }

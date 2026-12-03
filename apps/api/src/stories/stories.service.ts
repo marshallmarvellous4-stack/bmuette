@@ -40,18 +40,18 @@ export class StoriesService {
   /** The row of circles at the top: you first, then people you follow who have a live story, unseen ones first. */
   async feed(viewer: string) {
     const rows = await this.db.query<any>(
-      `select u.id, u.username, u.display_name, u.avatar_url, count(*)::int as n, max(s.created_at) as latest,
+      `select u.id, u.username, u.display_name, u.avatar_url, u.verified_at, count(*)::int as n, max(s.created_at) as latest,
               count(*) filter (where not exists (select 1 from story_views v where v.story_id = s.id and v.viewer_id = $1))::int as unseen
          from stories s join users u on u.id = s.author_id
         where ${LIVE} and u.deleted_at is null and u.banned_at is null
           and (u.id = $1 or exists (select 1 from follows f where f.follower_id = $1 and f.followee_id = u.id))
           and ${unblocked('$1::uuid', 'u.id')}
         group by u.id order by (u.id = $1) desc, (count(*) filter (where not exists (select 1 from story_views v where v.story_id = s.id and v.viewer_id = $1)) > 0) desc, max(s.created_at) desc limit 60`, [viewer]);
-    return { items: rows.map((r) => ({ user: { id: r.id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url }, count: r.n, unseen: r.unseen, latestAt: r.latest, own: r.id === viewer })) };
+    return { items: rows.map((r) => ({ user: { id: r.id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url, verified: !!r.verified_at }, count: r.n, unseen: r.unseen, latestAt: r.latest, own: r.id === viewer })) };
   }
 
   async ofUser(viewer: string, username: string) {
-    const u = await this.db.one<any>(`select id, username, display_name, avatar_url from users where lower(username) = lower($1) and deleted_at is null and banned_at is null`, [username]);
+    const u = await this.db.one<any>(`select id, username, display_name, avatar_url, verified_at from users where lower(username) = lower($1) and deleted_at is null and banned_at is null`, [username]);
     if (!u) throw new NotFoundException('User not found');
     if (u.id !== viewer && (await this.db.one(`select 1 where not (${unblocked('$1::uuid', '$2::uuid')})`, [viewer, u.id]))) throw new NotFoundException('User not found');
     const rows = await this.db.query<any>(
@@ -59,7 +59,7 @@ export class StoriesService {
               exists(select 1 from story_views v where v.story_id = s.id and v.viewer_id = $2) as seen
          from stories s join media_assets m on m.id = s.media_id where s.author_id = $1 and ${LIVE} order by s.created_at asc`, [u.id, viewer]);
     const own = u.id === viewer;
-    return { user: { id: u.id, username: u.username, displayName: u.display_name, avatarUrl: u.avatar_url }, own, items: rows.map((r) => view(r, own)) };
+    return { user: { id: u.id, username: u.username, displayName: u.display_name, avatarUrl: u.avatar_url, verified: !!u.verified_at }, own, items: rows.map((r) => view(r, own)) };
   }
 
   async markViewed(viewer: string, id: string) {

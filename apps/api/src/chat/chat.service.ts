@@ -49,7 +49,7 @@ export class ChatService {
   private shapeConversation(r: any) {
     return {
       id: r.id,
-      with: { id: r.o_id, username: r.o_username, displayName: r.o_display_name, avatarUrl: r.o_avatar_url },
+      with: { id: r.o_id, username: r.o_username, displayName: r.o_display_name, avatarUrl: r.o_avatar_url, verified: !!r.o_verified_at },
       lastMessage: r.lm_id ? this.shapeMessage({ id: r.lm_id, conversation_id: r.id, sender_id: r.lm_sender, kind: r.lm_kind, body: r.lm_body, duration_ms: null, media_url: null, ref_id: null, client_id: '', created_at: r.lm_at }) : null,
       lastMessageAt: r.last_message_at,
       unread: r.unread,
@@ -59,7 +59,7 @@ export class ChatService {
 
   private static readonly LIST_SQL = `
     select c.id, c.last_message_at, m.muted,
-           o.id as o_id, o.username as o_username, o.display_name as o_display_name, o.avatar_url as o_avatar_url,
+           o.id as o_id, o.username as o_username, o.display_name as o_display_name, o.avatar_url as o_avatar_url, o.verified_at as o_verified_at,
            lm.id as lm_id, lm.sender_id as lm_sender, lm.kind as lm_kind, lm.body as lm_body, lm.created_at as lm_at,
            (select count(*)::int from messages x where x.conversation_id = c.id and x.sender_id <> $1 and x.created_at > m.last_read_at) as unread
       from conversations c

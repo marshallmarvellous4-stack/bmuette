@@ -18,7 +18,7 @@ export const toPost = (r: any) => ({
   id: r.id, kind: r.kind, caption: r.caption, tags: r.tags, cta: r.cta, allowDownload: r.allow_download, status: r.status,
   createdAt: r.created_at,
   counts: { likes: r.like_count, comments: r.comment_count, saves: r.save_count, shares: r.share_count, views: r.view_count, giftCoins: r.gift_coins ?? 0 },
-  author: { id: r.author_id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url, isMerchant: r.is_merchant },
+  author: { id: r.author_id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url, isMerchant: r.is_merchant, verified: !!r.verified_at },
   media: r.media,
   sound: r.sound ?? null, products: r.products ?? [], soundVolume: r.sound_volume, originalVolume: r.original_volume, edit: r.edit ?? null,
   viewer: { liked: r.liked, saved: r.saved, following: r.following },
@@ -32,7 +32,7 @@ export class PostsService {
   async hydrate(ids: string[], viewerId?: string) {
     if (ids.length === 0) return [];
     const rows = await this.db.query(
-      `select p.*, u.username, u.display_name, u.avatar_url, u.is_merchant,
+      `select p.*, u.username, u.display_name, u.avatar_url, u.is_merchant, u.verified_at,
               coalesce((select json_agg(json_build_object('id', m.id, 'kind', m.kind, 'url', m.url, 'thumbUrl', m.thumb_url,
                                                          'width', m.width, 'height', m.height, 'durationMs', m.duration_ms) order by pm.position)
                           from post_media pm join media_assets m on m.id = pm.media_id where pm.post_id = p.id), '[]'::json) as media,

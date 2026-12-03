@@ -46,10 +46,10 @@ export class SearchService {
 
     if (type === 'all' || type === 'users') {
       const rows = await this.db.query(
-        `select id, username, display_name, avatar_url, is_merchant, follower_count from users
+        `select id, username, display_name, avatar_url, is_merchant, verified_at, follower_count from users
           where deleted_at is null and (lower(username) like lower($1) || '%' or lower(display_name) like '%' || lower($1) || '%' or similarity(lower(username), lower($1)) > 0.3)
           order by follower_count desc limit $2`, [query, Math.min(limit, 10)]);
-      out.users = rows.map((u) => ({ id: u.id, username: u.username, displayName: u.display_name, avatarUrl: u.avatar_url, isMerchant: u.is_merchant, followerCount: u.follower_count }));
+      out.users = rows.map((u) => ({ id: u.id, username: u.username, displayName: u.display_name, avatarUrl: u.avatar_url, isMerchant: u.is_merchant, verified: !!u.verified_at, followerCount: u.follower_count }));
     }
     return out;
   }

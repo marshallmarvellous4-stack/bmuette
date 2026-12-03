@@ -3,7 +3,7 @@ import { api } from './client';
 
 export type Board = 'gifters' | 'creators';
 export type Period = 'week' | 'month' | 'all';
-export type BoardUser = { id: string; username: string; displayName: string; avatarUrl: string | null };
+export type BoardUser = { id: string; username: string; displayName: string; avatarUrl: string | null; verified?: boolean };
 export type BoardRow = { rank: number; user: BoardUser; coins: number };
 export type GiftBoard = { board: Board; period: Period; items: BoardRow[]; me: { rank: number | null; coins: number; hidden?: boolean } | null };
 export const useGiftBoard = (board: Board, period: Period) =>

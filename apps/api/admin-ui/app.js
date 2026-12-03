@@ -210,7 +210,7 @@ const csv = (name, head, rows) => {
 
 function peopleHTML() {
   const P = S.people;
-  const rows = P.items.map((u) => `<tr><td><strong>@${esc(u.username)}</strong> ${u.isAdmin ? '<span class="pill">admin</span>' : ''}${u.isMerchant ? ' <span class="pill">shop</span>' : ''}${u.banned ? ' <span class="pill failed">banned</span>' : ''}<div class="sm">${esc(u.displayName)}</div></td><td>${esc(u.email)}${u.emailVerified ? '' : '<div class="sm">not verified</div>'}</td><td>${esc(u.country || '—')}</td><td title="${esc(abs(u.createdAt))}">${ago(u.createdAt)}</td><td title="${esc(abs(u.lastSeen))}">${ago(u.lastSeen)}</td><td class="num">${u.posts}</td><td class="num">${u.followers}</td><td class="num">${u.paidOrders}</td><td class="num">${u.isAdmin ? '' : u.banned ? `<button class="btn sm ghost" data-unban="${esc(u.id)}">Unban</button>` : `<button class="btn sm ghost" data-ban="${esc(u.id)}" data-name="${esc(u.username)}">Ban</button>`}</td></tr>`).join('');
+  const rows = P.items.map((u) => `<tr><td><strong>@${esc(u.username)}</strong> ${u.verified ? ' <span class="pill ok" title="Verified">✓ verified</span>' : ''}${u.isAdmin ? '<span class="pill">admin</span>' : ''}${u.isMerchant ? ' <span class="pill">shop</span>' : ''}${u.banned ? ' <span class="pill failed">banned</span>' : ''}<div class="sm">${esc(u.displayName)}</div></td><td>${esc(u.email)}${u.emailVerified ? '' : '<div class="sm">not verified</div>'}</td><td>${esc(u.country || '—')}</td><td title="${esc(abs(u.createdAt))}">${ago(u.createdAt)}</td><td title="${esc(abs(u.lastSeen))}">${ago(u.lastSeen)}</td><td class="num">${u.posts}</td><td class="num">${u.followers}</td><td class="num">${u.paidOrders}</td><td class="num">${u.banned ? '' : u.verified ? `<button class="btn sm ghost" data-unverify="${esc(u.id)}" data-name="${esc(u.username)}">Remove tick</button> ` : `<button class="btn sm" style="color:#fff" data-verify="${esc(u.id)}" data-name="${esc(u.username)}">Verify</button> `}${u.isAdmin ? '' : u.banned ? `<button class="btn sm ghost" data-unban="${esc(u.id)}">Unban</button>` : `<button class="btn sm ghost" data-ban="${esc(u.id)}" data-name="${esc(u.username)}">Ban</button>`}</td></tr>`).join('');
   return bar('People', `<span class="stamp">${nf.format(P.total)} in total</span>`) + `<div class="card"><div class="tools"><input class="in" id="pq" type="search" placeholder="Search name, username or email" value="${esc(P.q)}" aria-label="Search people"><button class="btn sm ghost" data-act="csv-people">Download CSV</button></div>
     <div class="tw"><table><thead><tr><th>Person</th><th>Email</th><th>Country</th><th>Joined</th><th>Last seen</th><th class="num">Posts</th><th class="num">Followers</th><th class="num">Paid orders</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="9" class="empty">No one matches.</td></tr>'}</tbody></table></div>
     ${P.next ? '<div class="more"><button class="btn sm" data-act="more-people">Show more</button></div>' : ''}</div>`;
@@ -380,7 +380,7 @@ function schedule() {
   }, 30000);
 }
 document.addEventListener('click', async (e) => {
-  const t = e.target.closest('[data-pay],[data-prej],[data-rdec],[data-tab],[data-days],[data-act],[data-go],[data-ost],[data-kind],[data-mst],[data-resolve],[data-ban],[data-unban]'); if (!t) return;
+  const t = e.target.closest('[data-pay],[data-prej],[data-rdec],[data-tab],[data-days],[data-act],[data-go],[data-ost],[data-kind],[data-mst],[data-resolve],[data-ban],[data-unban],[data-verify],[data-unverify]'); if (!t) return;
   const d = t.dataset;
   if (d.pay) { const ref = prompt('Bank transfer reference (you have sent the money):', ''); if (!ref || ref.trim().length < 2) return; try { await post(`payouts/${d.pay}/paid`, { reference: ref.trim() }); } catch (err) { alert(err.message); } return showMoney(); }
   if (d.fdec) { const dismiss = d.fd === 'dismiss'; const note = prompt(dismiss ? 'Why is this a false alarm? (saved in the audit log)' : 'What did you find? (saved in the audit log)', ''); if (note === null) return; try { await post(`fraud/${d.fdec}/resolve`, { decision: d.fd, note: note.trim() || undefined }); } catch (err) { alert(err.message); } return showMoney(); }
@@ -389,6 +389,13 @@ document.addEventListener('click', async (e) => {
   if (d.mst) { S.mod = { ...S.mod, status: d.mst, items: [], next: null }; return showModeration(); }
   if (d.resolve) return decide(d.resolve, d.action);
   if (d.ban) { const reason = prompt(`Ban @${d.name}? Their posts and shop are hidden and they are signed out. Reason (required):`, ''); if (!reason || reason.trim().length < 3) return; try { await post(`users/${d.ban}/ban`, { reason: reason.trim() }); } catch (err) { alert(err.message); } return showPeople(); }
+  if (d.verify || d.unverify) {
+    const on = !!d.verify;
+    const note = prompt(on ? `Verify @${d.name}? Add a short note for the audit log (for example "ID checked" or "official shop"):` : `Remove the verified tick from @${d.name}? Add a reason:`, '');
+    if (note === null) return;
+    try { await post(`users/${d.verify || d.unverify}/${on ? 'verify' : 'unverify'}`, { note: note.trim() || undefined }); } catch (err) { alert(err.message); }
+    return showPeople();
+  }
   if (d.unban) { if (!confirm('Lift this ban?')) return; try { await post(`users/${d.unban}/unban`); } catch (err) { alert(err.message); } return showPeople(); }
   if (d.tab) { S.ov = null; S.act = { items: [], next: null }; S.orders = { items: [], next: null }; return show(d.tab); }
   if (d.days) { S.days = Number(d.days); S.ov = null; return show('overview'); }

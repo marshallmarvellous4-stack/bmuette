@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { Alert, Pressable, StatusBar, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -111,7 +112,7 @@ export default function StoryViewer() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Press haptic="tap" onPress={() => router.push(`/profile/${q.data!.user.username}`)} accessibilityRole="button" accessibilityLabel={`Open ${q.data.user.displayName}'s profile`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
             <Avatar name={q.data.user.displayName} uri={q.data.user.avatarUrl} size={36} />
-            <Text variant="bodyStrong" style={{ color: '#fff' }} numberOfLines={1}>{own ? 'Your story' : q.data.user.displayName}</Text>
+            <Text variant="bodyStrong" style={{ color: '#fff', flexShrink: 1 }} numberOfLines={1}>{own ? 'Your story' : q.data.user.displayName}</Text>{q.data.user.verified ? <VerifiedBadge size={14} /> : null}
             <Text variant="small" style={{ color: 'rgba(255,255,255,0.7)' }}>{ago(story.createdAt)}</Text>
           </Press>
           {own ? <IconButton icon="trash" tone="glass" label="Delete this story" size={40} onPress={remove} /> : null}

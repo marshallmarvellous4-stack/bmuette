@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { create } from 'zustand';
 import { api } from './client';
 
-export type ChatPerson = { id: string; username: string; displayName: string; avatarUrl: string | null };
+export type ChatPerson = { id: string; username: string; displayName: string; avatarUrl: string | null; verified?: boolean };
 export type ChatMessage = {
   id: string; conversationId: string; senderId: string; kind: 'text' | 'image' | 'post' | 'product' | 'voice';
   body: string | null; mediaUrl: string | null; durationMs?: number | null; refId: string | null; clientId: string; createdAt: string;

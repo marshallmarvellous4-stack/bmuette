@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
@@ -215,7 +216,7 @@ export function PostPage({ post, active, height, bottomInset, topInset, startAt 
 
       {/* bottom-left: who, what, and the action */}
       <View style={[styles.info, { bottom: bottomInset + 6, opacity: clear ? 0 : 1 }]} pointerEvents={clear ? 'none' : 'box-none'}>
-        <Text variant="bodyStrong" style={{ color: '#fff', fontSize: 16 }}>@{post.author.username}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Text variant="bodyStrong" style={{ color: '#fff', fontSize: 16 }}>@{post.author.username}</Text>{post.author.verified ? <VerifiedBadge size={17} /> : null}</View>
         {post.caption ? <Text numberOfLines={2} style={{ color: 'rgba(255,255,255,0.92)' }}>{post.caption}</Text> : null}
         {post.tags.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>

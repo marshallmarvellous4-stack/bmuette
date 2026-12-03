@@ -146,6 +146,16 @@ export class ModerationService {
     return { ok: true };
   }
 
+  /** Give or take away the blue tick. Only staff can do this, and every change is written to the audit log. */
+  async setVerified(adminId: string, userId: string, verified: boolean, note?: string) {
+    const u = await this.db.one(
+      `update users set verified_at = case when $2 then coalesce(verified_at, now()) else null end, verified_by = case when $2 then $3::uuid else null end
+        where id = $1 and deleted_at is null and banned_at is null returning id`, [userId, verified, adminId]);
+    if (!u) throw new NotFoundException('User not found, or the account is banned');
+    await this.audit(this.db, adminId, verified ? 'verify' : 'unverify', 'user', userId, note);
+    return { ok: true, verified };
+  }
+
   async setPostStatus(adminId: string, postId: string, status: 'published' | 'held' | 'removed') {
     const row = await this.db.one(`update posts set status = $2 where id = $1 returning id`, [postId, status]);
     if (!row) throw new NotFoundException('Post not found');

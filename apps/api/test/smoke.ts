@@ -1033,6 +1033,25 @@ async function main() {
     await pool.query(`insert into stories (author_id, media_id) select u.id, m.id from users u cross join lateral (select id from media_assets where owner_id = u.id limit 1) m cross join generate_series(1, 30) where u.username = 'storya'`);
     ok((await call('POST', '/stories', { token: sa.accessToken, body: { mediaId: (await upload(sa.accessToken, 'image', 'st3')).id } })).status === 400, 'there is a limit of 30 live stories');
 
+    section('Verified badge');
+    const vp = await call('POST', '/posts', { token: sa.accessToken, body: { kind: 'photo', caption: 'verified post', mediaIds: [(await upload(sa.accessToken, 'image', 'vp')).id] } });
+    const vc = await call('POST', `/posts/${vp.json.id}/comments`, { token: sa.accessToken, body: { body: 'my own comment' } });
+    const saId = (await call('GET', '/users/storya')).json.id;
+    ok((await call('GET', '/users/storya')).json.verified === false && (await call('GET', `/posts/${vp.json.id}`, { token: sb.accessToken })).json.author.verified === false, 'nobody starts verified');
+    ok((await call('POST', `/admin/api/users/${saId}/verify`, { token: sb.accessToken, body: {} })).status === 403, 'only an admin can verify someone');
+    ok((await call('PATCH', '/me', { token: sa.accessToken, body: { verified: true } })).json.verified !== true, 'a person cannot verify themselves');
+    ok((await call('POST', `/admin/api/users/${saId}/verify`, { token: ta, body: { note: 'ID checked' } })).status === 200, 'an admin verifies a person');
+    ok((await call('GET', '/users/storya')).json.verified === true, 'their profile shows the badge');
+    ok((await call('GET', `/posts/${vp.json.id}`, { token: sb.accessToken })).json.author.verified === true, 'their posts show the badge');
+    ok((await call('GET', `/posts/${vp.json.id}/comments`, { token: sb.accessToken })).json.items.some((c: any) => c.author.username === 'storya' && c.author.verified === true), 'their comments show the badge');
+    ok((await call('GET', '/search?q=storya&type=users')).json.users.find((u: any) => u.username === 'storya')?.verified === true, 'search results show the badge');
+    ok((await call('GET', '/stories/feed', { token: sa.accessToken })).json.items.every((r: any) => typeof r.user.verified === 'boolean'), 'stories carry the badge too');
+    ok((await call('GET', '/admin/api/people?q=storya', { token: ta })).json.items[0].verified === true, 'the admin people list shows who is verified');
+    ok((await call('POST', `/admin/api/users/${saId}/unverify`, { token: ta, body: { note: 'impersonation' } })).status === 200 && (await call('GET', '/users/storya')).json.verified === false, 'an admin can remove the badge');
+    ok((await call('GET', '/admin/api/audit', { token: ta })).json.items.some((a: any) => a.action === 'verify') && (await call('GET', '/admin/api/audit', { token: ta })).json.items.some((a: any) => a.action === 'unverify'), 'both changes are in the audit log');
+    ok((await call('POST', `/admin/api/users/00000000-0000-4000-8000-000000000000/verify`, { token: ta, body: {} })).status === 404, 'verifying someone who does not exist is a 404');
+    void vc;
+
     section('Account deletion');
     await pool.query(`update order_items set fulfilment = 'delivered'`); // nothing left to ship
     ok((await call('POST', '/me/delete', { token: tc, body: { password: 'wrong password' } })).status === 401, 'deleting needs the right password');
