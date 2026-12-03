@@ -5,6 +5,7 @@ import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LoadingMark } from './Illustrations';
+import { StoryRing } from './StoriesRail';
 import { Avatar, Button, IconButton, Press, Text } from './ui';
 import { useMessageUser } from '@/api/chat';
 import { useFollow, useProfile, useUserPosts } from '@/api/hooks';
@@ -38,7 +39,10 @@ export function ProfileView({ username, own, onBack }: { username: string; own?:
 
   const header = (
     <View style={{ alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingTop: insets.top + (onBack ? 60 : 20), paddingBottom: 22 }}>
-      <Avatar name={profile.displayName} uri={profile.avatarUrl} size={96} ring />
+      <Press haptic="tap" scaleTo={0.97} accessibilityRole="button" accessibilityLabel={profile.story ? `Watch ${own ? 'your' : profile.displayName + "'s"} story` : own ? 'Change profile picture' : `${profile.displayName}'s picture`}
+        onPress={() => (profile.story ? router.push(`/story/${profile.username}`) : own ? router.push('/edit-profile') : undefined)}>
+        <StoryRing name={profile.displayName} uri={profile.avatarUrl} size={96} state={profile.story ? (profile.story.unseen > 0 || own ? 'unseen' : 'seen') : 'none'} />
+      </Press>
       <Text variant="title">{profile.displayName}</Text>
       <Text tone="muted">@{profile.username}{profile.merchant ? `  ·  ${profile.merchant.shopName}` : ''}</Text>
       {profile.bio ? <Text style={{ textAlign: 'center' }}>{profile.bio}</Text> : null}
@@ -62,6 +66,12 @@ export function ProfileView({ username, own, onBack }: { username: string; own?:
           </>
         )}
       </View>
+      {own ? (
+        <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>
+          <View style={{ flex: 1 }}><Button title="Edit profile" tone="ghost" icon="user" onPress={() => router.push('/edit-profile')} /></View>
+          <View style={{ flex: 1 }}><Button title="Add story" tone="ghost" icon="plus" onPress={() => router.push('/story/new')} /></View>
+        </View>
+      ) : null}
       {own ? (
         <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>
           <View style={{ flex: 1 }}><Button title="Orders" tone="ghost" icon="box" onPress={() => router.push('/orders')} /></View>

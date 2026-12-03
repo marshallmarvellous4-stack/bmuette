@@ -76,6 +76,9 @@ export default function RootLayout() {
             <Stack.Screen name="shop-admin" />
             <Stack.Screen name="wallet" />
             <Stack.Screen name="leaderboard" />
+            <Stack.Screen name="edit-profile" />
+            <Stack.Screen name="story/new" options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="story/[username]" options={{ animation: 'fade' }} />
             <Stack.Screen name="challenge/[slug]" />
             <Stack.Screen name="earnings" />
             <Stack.Screen name="profile/[username]" />

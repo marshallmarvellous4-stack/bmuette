@@ -143,3 +143,8 @@ The mobile app (`apps/mobile`) is built and was driven end to end in a browser a
 
 - **Leaderboard** (`GET /leaderboards/gifts?board=gifters|creators&period=week|month|all`): ranks by coins sent or received. Weeks and months follow Lagos time. People under a high fraud alert, banned or deleted accounts are left off. Anyone can hide from the gifters board in Settings.
 - **Challenges** live in the `challenges` table (title, hashtag, dates, prize text). Detty December is seeded in migration `014` (`#bmuettedecember`, 1 Dec 2026 to 5 Jan 2027). To run another one, insert a row. A creator ranks by gifts received on posts that carry the hashtag during the window. The prize text is only a label: the BMUETTE team picks and features the winners by hand.
+
+## Profile pictures and stories
+
+- **Profile picture:** Edit profile (own profile, or tap the avatar) lets people choose or take a square photo, change their name and bio, or remove the photo.
+- **Stories:** a photo or a video up to 60 seconds, visible for 24 hours. People add them from the profile, the "+" create sheet, or the row at the top of Inbox and Search. The row shows you first, then people you follow with unseen stories first. Viewers tap right or left to move, hold to pause. Authors see who viewed and can delete. Blocked people never see each other's stories. Expired stories are hidden by the API straight away (`apps/api/src/stories`), and the rows stay in the database until you choose to clean them up.

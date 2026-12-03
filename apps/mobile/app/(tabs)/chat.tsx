@@ -1,3 +1,4 @@
+import { StoriesRail } from '@/components/StoriesRail';
 import React from 'react';
 import { RefreshControl, TextInput, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -54,6 +55,7 @@ export default function Chat() {
             </Press>
           ))}
         </View>
+        {tab === 'messages' ? <View style={{ marginHorizontal: -16 }}><StoriesRail /></View> : null}
         {tab === 'messages' ? <View style={{ height: 48, borderRadius: radius.pill, backgroundColor: colors.inkRaised, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 }}>
           <Icon name="search" size={20} color={colors.muted} />
           <TextInput value={q} onChangeText={setQ} placeholder="Search" placeholderTextColor={colors.muted} autoCapitalize="none" autoCorrect={false} accessibilityLabel="Search chats" style={{ flex: 1, color: colors.textOnInk, fontFamily: 'Inter_500Medium', fontSize: 15, outlineStyle: 'none' } as any} />

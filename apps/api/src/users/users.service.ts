@@ -2,12 +2,13 @@ import { Notifications } from '../notifications/notifications.service';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { AuthService, toPublicUser } from '../auth/auth.service';
+import { StoriesService } from '../stories/stories.service';
 import { decodeCursor, encodeCursor, clampLimit } from '../common/cursor';
 import { Db } from '../db/db.service';
 
 @Injectable()
 export class UsersService {
-  constructor(private db: Db, private auth: AuthService, private notes: Notifications) {}
+  constructor(private db: Db, private auth: AuthService, private notes: Notifications, private stories: StoriesService) {}
 
   async me(userId: string) {
     const row = await this.db.one(`select * from users where id = $1 and deleted_at is null`, [userId]);
@@ -86,6 +87,7 @@ export class UsersService {
     return {
       ...toPublicUser(row),
       postCount: postCount!.n,
+      story: await this.stories.badge(viewerId, row.id),
       merchant: merchant ? { shopName: merchant.shop_name, slug: merchant.slug, verified: merchant.verified } : null,
       viewer: rel ? { following: rel.following, followsYou: rel.follows_you, blocked: rel.blocked } : null,
     };

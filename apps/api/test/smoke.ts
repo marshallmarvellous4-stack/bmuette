@@ -998,6 +998,41 @@ async function main() {
     ok((await call('GET', '/challenges/nope')).status === 404, 'an unknown challenge is a 404');
     await pool.query(`update challenges set starts_at = '2026-12-01 00:00:00+01', ends_at = '2027-01-05 00:00:00+01' where slug = 'detty-december'`);
 
+    section('Stories');
+    const sa = await mk('storya'), sb = await mk('storyb'), sc = await mk('storyc');
+    await call('POST', '/users/storya/follow', { token: sb.accessToken });
+    const st1 = await call('POST', '/stories', { token: sa.accessToken, body: { mediaId: (await upload(sa.accessToken, 'image', 'st1')).id, caption: 'Detty December mood' } });
+    ok(st1.status === 201 && st1.json.kind === 'image' && st1.json.url && st1.json.caption === 'Detty December mood' && st1.json.viewCount === 0, 'someone can add a photo story');
+    ok((await call('POST', '/stories', { token: sa.accessToken, body: { mediaId: (await upload(sb.accessToken, 'image', 'notmine')).id } })).status === 400, 'a story cannot use someone else\'s file');
+    ok((await call('POST', '/stories', { token: sa.accessToken, body: { mediaId: (await upload(sa.accessToken, 'image', 'long')).id, caption: 'x'.repeat(201) } })).status === 400, 'captions are limited to 200 characters');
+    ok((await call('POST', '/stories', { body: { mediaId: st1.json.id } })).status === 401, 'adding a story needs sign-in');
+    const feedB = await call('GET', '/stories/feed', { token: sb.accessToken });
+    ok(feedB.json.items.length === 1 && feedB.json.items[0].user.username === 'storya' && feedB.json.items[0].unseen === 1 && feedB.json.items[0].count === 1, 'people you follow appear in your stories row, unseen first');
+    ok((await call('GET', '/stories/feed', { token: sc.accessToken })).json.items.length === 0, 'people you do not follow are not in your row');
+    const feedA = await call('GET', '/stories/feed', { token: sa.accessToken });
+    ok(feedA.json.items[0].own === true && feedA.json.items[0].user.username === 'storya', 'your own story comes first in your row');
+    const openB = await call('GET', '/stories/user/storya', { token: sb.accessToken });
+    ok(openB.json.items.length === 1 && openB.json.items[0].seen === false && openB.json.own === false && !('viewCount' in openB.json.items[0]), 'opening a story shows it unseen and hides the view count from viewers');
+    ok((await call('POST', `/stories/${st1.json.id}/view`, { token: sb.accessToken })).status === 200, 'a view is recorded');
+    await call('POST', `/stories/${st1.json.id}/view`, { token: sb.accessToken });
+    await call('POST', `/stories/${st1.json.id}/view`, { token: sa.accessToken });
+    const own = await call('GET', '/stories/user/storya', { token: sa.accessToken });
+    ok(own.json.own === true && own.json.items[0].viewCount === 1, 'viewing twice or viewing your own story does not inflate the count');
+    ok((await call('GET', `/stories/${st1.json.id}/viewers`, { token: sa.accessToken })).json.items.map((v: any) => v.username).join() === 'storyb', 'the author can see who viewed');
+    ok((await call('GET', `/stories/${st1.json.id}/viewers`, { token: sb.accessToken })).status === 404, 'nobody else can see the viewers');
+    ok((await call('GET', '/stories/feed', { token: sb.accessToken })).json.items[0].unseen === 0, 'after viewing, the story shows as seen');
+    ok((await call('GET', '/users/storya', { token: sb.accessToken })).json.story.count === 1 && (await call('GET', '/users/storyc', { token: sb.accessToken })).json.story === null, 'profiles tell the app whether to show a story ring');
+    await call('POST', '/users/storya/block', { token: sb.accessToken });
+    ok((await call('GET', '/stories/user/storya', { token: sb.accessToken })).status === 404 && (await call('GET', '/stories/feed', { token: sb.accessToken })).json.items.length === 0, 'a block hides stories');
+    await call('DELETE', '/users/storya/block', { token: sb.accessToken });
+    ok((await call('DELETE', `/stories/${st1.json.id}`, { token: sb.accessToken })).status === 404, 'only the author can delete a story');
+    await pool.query(`update stories set expires_at = now() - interval '1 minute' where id = $1`, [st1.json.id]);
+    ok((await call('GET', '/stories/user/storya', { token: sb.accessToken })).json.items.length === 0 && (await call('POST', `/stories/${st1.json.id}/view`, { token: sb.accessToken })).status === 404, 'stories disappear after 24 hours');
+    const st2 = await call('POST', '/stories', { token: sa.accessToken, body: { mediaId: (await upload(sa.accessToken, 'image', 'st2')).id } });
+    ok((await call('DELETE', `/stories/${st2.json.id}`, { token: sa.accessToken })).status === 200 && (await call('GET', '/stories/user/storya', { token: sa.accessToken })).json.items.length === 0, 'the author can delete their story');
+    await pool.query(`insert into stories (author_id, media_id) select u.id, m.id from users u cross join lateral (select id from media_assets where owner_id = u.id limit 1) m cross join generate_series(1, 30) where u.username = 'storya'`);
+    ok((await call('POST', '/stories', { token: sa.accessToken, body: { mediaId: (await upload(sa.accessToken, 'image', 'st3')).id } })).status === 400, 'there is a limit of 30 live stories');
+
     section('Account deletion');
     await pool.query(`update order_items set fulfilment = 'delivered'`); // nothing left to ship
     ok((await call('POST', '/me/delete', { token: tc, body: { password: 'wrong password' } })).status === 401, 'deleting needs the right password');
