@@ -152,3 +152,7 @@ The mobile app (`apps/mobile`) is built and was driven end to end in a browser a
 ## Verified badge
 
 Staff give or remove the blue tick in Admin → People ("Verify" / "Remove tick", with a note that goes in the audit log). Nobody can verify themselves. The tick shows on profiles, video posts, comments, search results, Inbox, leaderboards and stories (`VerifiedBadge` in the app). It is stored as `users.verified_at` (migration `016`). Banned accounts cannot be verified.
+
+## Security
+
+See [docs/SECURITY.md](docs/SECURITY.md): which keys live where, what to save yourself, and what the app and server enforce.

@@ -1,7 +1,7 @@
+import { openCheckoutOrThrow } from '@/lib/safeUrl';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
-import * as WebBrowser from 'expo-web-browser';
 import { useRouter } from 'expo-router';
 import { Page } from '@/components/Page';
 import { CodeField } from '@/components/CodeField';
@@ -78,7 +78,7 @@ export default function CartScreen() {
     try {
       const r = await cartCheckout(active!.currency, code, cleanShipping(f));
       haptics.success();
-      await WebBrowser.openBrowserAsync(r.checkout.url);
+      await openCheckoutOrThrow(r.checkout.url);
       setMessage('When your payment completes, the order appears under Orders and leaves your cart.');
     } catch (err) {
       haptics.error();

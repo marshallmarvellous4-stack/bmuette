@@ -777,6 +777,7 @@ async function main() {
     const teeItem = mItems.find((i: any) => i.title === 'Logo Tee'); const capItem = mItems.find((i: any) => i.title === 'Dad Cap');
     ok(teeItem.variantLabel === 'S', 'the shop sees which size was bought');
     ok((await call('PATCH', `/merchant/order-items/${teeItem.id}`, { token: td, body: { status: 'shipped', carrier: 'GIG Logistics', trackingNumber: 'GIG123', trackingUrl: 'https://track.example/GIG123' } })).status === 200, 'shop adds tracking');
+    ok((await call('PATCH', `/merchant/order-items/${teeItem.id}`, { token: td, body: { status: 'shipped', trackingUrl: 'http://track.example/GIG123' } })).status === 400 && (await call('PATCH', `/merchant/order-items/${teeItem.id}`, { token: td, body: { status: 'shipped', trackingUrl: 'javascript:alert(1)' } })).status === 400, 'a tracking link must be a secure https link, never javascript: or plain http');
     const tracked = (await call('GET', `/orders/${co.json.order.id}`, { token: tb })).json;
     const tItem = tracked.items.find((i: any) => i.title === 'Logo Tee');
     ok(tItem.fulfilment === 'shipped' && tItem.trackingNumber === 'GIG123' && tracked.timeline.some((e: any) => e.kind === 'shipped'), 'buyer sees tracking and the timeline');

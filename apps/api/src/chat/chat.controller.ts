@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
 import { AuthGuard, UserId } from '../common/auth.guard';
@@ -36,7 +37,7 @@ export class ChatController {
     return this.chat.messages(uid, id, cursor, limit);
   }
 
-  @Post('conversations/:id/messages')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } }) @Post('conversations/:id/messages')
   send(@UserId() uid: string, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(send)) b: z.infer<typeof send>) {
     return this.chat.send(uid, id, b);
   }

@@ -1,6 +1,7 @@
+import { openExternal } from '@/lib/safeUrl';
 import React, { useEffect, useRef } from 'react';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
-import { Linking, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { Image } from 'expo-image';
@@ -168,7 +169,7 @@ export function PostPage({ post, active, height, bottomInset, topInset, startAt 
         ]),
   ];
   const onDownload = async () => {
-    try { const { url } = await downloadLink(post.id); haptics.success(); if (url) await Linking.openURL(url); } catch { haptics.error(); }
+    try { const { url } = await downloadLink(post.id); haptics.success(); if (url && !(await openExternal(url))) throw new Error('unsafe link'); } catch { haptics.error(); }
   };
 
   return (

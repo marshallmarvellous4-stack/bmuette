@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
 import { AuthGuard, MaybeUserId, OptionalAuthGuard, UserId } from '../common/auth.guard';
@@ -37,7 +38,7 @@ const reportBody = z.object({
 export class PostsController {
   constructor(private posts: PostsService, private inter: InteractionsService) {}
 
-  @Post('posts') @UseGuards(AuthGuard)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } }) @Post('posts') @UseGuards(AuthGuard)
   create(@UserId() id: string, @Body(new ZodPipe(createPost)) body: z.infer<typeof createPost>) { return this.posts.create(id, body); }
 
   @Get('posts/:id') @UseGuards(OptionalAuthGuard)
@@ -72,7 +73,7 @@ export class PostsController {
   @Get('posts/:id/comments')
   comments(@Param('id', ParseUUIDPipe) id: string, @Query('cursor') c?: string, @Query('limit') l?: string) { return this.inter.listComments(id, c, l); }
 
-  @Post('posts/:id/comments') @UseGuards(AuthGuard)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } }) @Post('posts/:id/comments') @UseGuards(AuthGuard)
   comment(@UserId() uid: string, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(commentBody)) b: z.infer<typeof commentBody>) {
     return this.inter.comment(uid, id, b.body, b.parentId);
   }

@@ -19,6 +19,7 @@
     },
     "android": {
       "package": "com.bmuette.app",
+      "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-foreground.png",
         "monochromeImage": "./assets/adaptive-monochrome.png",

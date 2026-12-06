@@ -16,7 +16,7 @@ const quote = z.object({ items: create.shape.items, code: create.shape.code });
 const fulfil = z.object({
   status: z.enum(['shipped', 'delivered']),
   carrier: z.string().trim().max(60).optional(), trackingNumber: z.string().trim().max(80).optional(),
-  trackingUrl: z.string().trim().url().max(300).optional(), note: z.string().trim().max(300).optional(),
+  trackingUrl: z.string().trim().url().max(300).refine((u) => u.toLowerCase().startsWith('https://'), 'Use a link that starts with https://').optional(), note: z.string().trim().max(300).optional(),
 });
 
 @Controller()

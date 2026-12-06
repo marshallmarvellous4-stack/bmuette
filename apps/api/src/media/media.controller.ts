@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import { Body, Controller, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, ParseUUIDPipe, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
 import { AuthGuard, UserId } from '../common/auth.guard';
@@ -20,7 +21,7 @@ export class MediaController {
   constructor(private media: MediaService) {}
 
   // Step 1: ask for an upload slot. The app then sends the file straight to storage, not through this API.
-  @Post('uploads')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } }) @Post('uploads')
   create(@UserId() userId: string, @Body(new ZodPipe(create)) body: z.infer<typeof create>) {
     return this.media.createUpload(userId, body);
   }

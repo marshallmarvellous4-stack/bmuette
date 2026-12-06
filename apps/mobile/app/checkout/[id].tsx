@@ -1,7 +1,7 @@
+import { openCheckoutOrThrow } from '@/lib/safeUrl';
 import React, { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
-import * as WebBrowser from 'expo-web-browser';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CodeField } from '@/components/CodeField';
@@ -45,7 +45,7 @@ export default function Checkout() {
     try {
       const r = await buyLines(lines, code, needsShipping ? cleanShipping(f) : undefined);
       haptics.success();
-      await WebBrowser.openBrowserAsync(r.checkout.url); // Flutterwave or Stripe hosted payment page
+      await openCheckoutOrThrow(r.checkout.url); // Flutterwave or Stripe hosted payment page
       setMessage('When your payment completes, the order appears under Orders. You can close this screen.');
     } catch (err) {
       haptics.error();

@@ -1,6 +1,6 @@
+import { openCheckoutOrThrow } from '@/lib/safeUrl';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import * as WebBrowser from 'expo-web-browser';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Press, Text } from '@/components/ui';
@@ -34,7 +34,7 @@ export function CoinPacks({ onNeedVerify }: { onNeedVerify?: () => void }) {
     setBusy(p.id); setMsg(null);
     try {
       const r = await startPurchase(p.id, cur);
-      await WebBrowser.openBrowserAsync(r.checkout.url); // Flutterwave (naira) or Stripe (dollars) hosted payment page
+      await openCheckoutOrThrow(r.checkout.url); // Flutterwave (naira) or Stripe (dollars) hosted payment page
       setMsg({ text: 'Confirming your payment' });
       // The payment page closes before the webhook lands, so ask until it is marked paid.
       for (let i = 0; i < 40 && alive.current; i++) {

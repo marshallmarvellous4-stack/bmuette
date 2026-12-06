@@ -1,4 +1,4 @@
-import { Global, Module } from '@nestjs/common';
+import { Global, Logger, Module } from '@nestjs/common';
 import { z } from 'zod';
 
 const schema = z.object({
@@ -78,6 +78,15 @@ export function loadEnv(): Env {
       throw new Error('STORAGE_DRIVER and VIDEO_DRIVER must not be "local" in production.');
     }
     if (env.EMAIL_DRIVER === 'log') throw new Error('EMAIL_DRIVER must be "resend" in production (people could not receive codes otherwise).');
+    // Anything that would quietly weaken security is refused at start-up, so a rushed deploy cannot go live unsafe.
+    if (!env.PUBLIC_BASE_URL.startsWith('https://')) throw new Error('PUBLIC_BASE_URL must start with https:// in production.');
+    if (!env.CHECKOUT_RETURN_URL) throw new Error('CHECKOUT_RETURN_URL is required in production.');
+    const weak = /change.?me|example|secret|password|dev|test|12345|aaaa/i;
+    if (weak.test(env.JWT_ACCESS_SECRET) || new Set(env.JWT_ACCESS_SECRET).size < 12) throw new Error('JWT_ACCESS_SECRET looks guessable. Generate a random one: node -e "console.log(require(\'crypto\').randomBytes(48).toString(\'hex\'))"');
+    if (env.STRIPE_SECRET_KEY && !env.STRIPE_WEBHOOK_SECRET) throw new Error('STRIPE_SECRET_KEY needs STRIPE_WEBHOOK_SECRET, or payment confirmations could be forged.');
+    if (env.FLW_SECRET_KEY && !env.FLW_WEBHOOK_HASH) throw new Error('FLW_SECRET_KEY needs FLW_WEBHOOK_HASH, or payment confirmations could be forged.');
+    if (env.VIDEO_DRIVER === 'cloudflare' && !env.CF_STREAM_WEBHOOK_SECRET) throw new Error('VIDEO_DRIVER=cloudflare needs CF_STREAM_WEBHOOK_SECRET.');
+    if (env.STRIPE_SECRET_KEY?.startsWith('sk_test_') || env.FLW_SECRET_KEY?.includes('_TEST-')) new Logger('Env').warn('Payment TEST keys are in use. Real money will not move.');
     if (env.EMAIL_DRIVER === 'resend' && !env.RESEND_API_KEY) throw new Error('EMAIL_DRIVER=resend needs RESEND_API_KEY');
   }
   return env;

@@ -17,7 +17,7 @@ async function bootstrap() {
   (app.getHttpAdapter().getInstance() as any).set('trust proxy', 1);
 
   // The admin dashboard: plain files in admin-ui/, plus the admin-only data endpoints under /admin/api.
-  app.use('/admin', (_req: any, res: any, next: any) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+  app.use('/admin', (_req: any, res: any, next: any) => { res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex, nofollow'); res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: https:; media-src 'self' https:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"); next(); });
   app.use('/admin', serveStatic(join(__dirname, '..', 'admin-ui'), { index: 'index.html' }));
 
   // The starter music library (original loops made for BMUETTE).

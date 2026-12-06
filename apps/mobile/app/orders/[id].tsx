@@ -1,5 +1,6 @@
+import { openExternal } from '@/lib/safeUrl';
 import React, { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Page } from '@/components/Page';
@@ -53,7 +54,7 @@ export default function OrderDetail() {
                 <View style={{ backgroundColor: colors.cardSoft, borderRadius: 12, padding: 10, gap: 2 }}>
                   <Text variant="small" tone="mutedCard">{i.carrier ?? 'Courier'}</Text>
                   <Text variant="bodyStrong" tone="card" selectable>{i.trackingNumber}</Text>
-                  {i.trackingUrl ? <Press haptic="tap" onPress={() => void Linking.openURL(i.trackingUrl!)} accessibilityRole="link" accessibilityLabel="Track this parcel"><Text variant="small" tone="card" style={{ textDecorationLine: 'underline' }}>Track this parcel</Text></Press> : null}
+                  {i.trackingUrl ? <Press haptic="tap" onPress={() => void openExternal(i.trackingUrl)} accessibilityRole="link" accessibilityLabel="Track this parcel"><Text variant="small" tone="card" style={{ textDecorationLine: 'underline' }}>Track this parcel</Text></Press> : null}
                 </View>
               ) : null}
               {i.refundedMinor > 0 ? <Text variant="small" tone="mutedCard">Refunded {formatMoney(i.refundedMinor, o.currency)}</Text> : null}
