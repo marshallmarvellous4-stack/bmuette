@@ -15,4 +15,4 @@ export const filterOf = (n: FilterName | undefined) => FILTERS.find((f) => f.id 
 export const TEXT_COLORS = ['#FFFFFF', '#FFD166', '#FF4D6A', '#7CE0A3', '#6EC1FF', '#111214'];
 export const TEXT_POSITIONS = [{ id: 'top', label: 'Top', x: 0.08, y: 0.12 }, { id: 'middle', label: 'Middle', x: 0.08, y: 0.45 }, { id: 'bottom', label: 'Bottom', x: 0.08, y: 0.72 }] as const;
 
-export const isEdited = (e: PostEdit | null | undefined) => !!e && (e.filter !== 'none' || e.texts.length > 0 || e.trimStartMs !== undefined || e.trimEndMs !== undefined);
+export const isEdited = (e: PostEdit | null | undefined) => !!e && (e.filter !== 'none' || e.texts.length > 0 || e.trimStartMs !== undefined || e.trimEndMs !== undefined || !!e.segments?.length || !!e.crop);

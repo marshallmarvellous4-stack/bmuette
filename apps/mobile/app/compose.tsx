@@ -7,12 +7,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { EditLayer } from '@/components/EditLayer';
 import { ReorderGrid } from '@/components/ReorderGrid';
+import { VideoEditor, type EditTool } from '@/components/VideoEditor';
+import { isCropped, NO_CROP } from '@/lib/segments';
 import { Slider } from '@/components/Slider';
 import { SoundSheet } from '@/components/SoundSheet';
 import { Button, Chip, Field, IconButton, Press, Text } from '@/components/ui';
 import { fmtDuration } from '@/components/Voice';
 import { FILTERS, TEXT_COLORS, TEXT_POSITIONS } from '@/lib/edit';
-import type { FilterName, PostEdit, Sound, TextOverlay } from '@/api/types';
+import type { Crop, FilterName, PostEdit, Seg, Sound, TextOverlay } from '@/api/types';
 import { ApiError, api, getAccessToken } from '@/api/client';
 import { uploadMedia, type PickedFile } from '@/api/upload';
 import { useMyProducts } from '@/api/shop';
@@ -38,7 +40,9 @@ export default function Compose() {
   const [sound, setSound] = useState<Sound | null>(null);
   const [soundVol, setSoundVol] = useState(70);
   const [origVol, setOrigVol] = useState(100);
-  const [trim, setTrim] = useState<[number, number]>([0, 0]);
+  const [segs, setSegs] = useState<Seg[]>([]);
+  const [crop, setCrop] = useState<Crop>(NO_CROP);
+  const [tool, setTool] = useState<EditTool>('cut');
   const [filter, setFilter] = useState<FilterName>('none');
   const [texts, setTexts] = useState<TextOverlay[]>([]);
   const [draft, setDraft] = useState('');
@@ -50,6 +54,8 @@ export default function Compose() {
   const [tagged, setTagged] = useState<{ id: string; atMs: number | null }[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const show = (t: EditTool) => kind === 'photo' || tool === t;
 
   async function pick(addMore = false) {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -63,7 +69,7 @@ export default function Compose() {
     haptics.select(); setError(null);
     if (kind === 'video') {
       const a = r.assets[0];
-      const d = Math.round(a.duration ?? 0); setDurationMs(d); setTrim([0, d]);
+      const d = Math.round(a.duration ?? 0); setDurationMs(d); setSegs([{ startMs: 0, endMs: d }]); setCrop(NO_CROP); setTool('cut');
       setFiles([{ uri: a.uri, mimeType: a.mimeType, width: a.width, height: a.height, fileName: a.fileName }]);
       return;
     }
@@ -78,9 +84,11 @@ export default function Compose() {
       const mediaIds: string[] = [];
       for (const f of files) mediaIds.push((await uploadMedia(f, kind === 'video' ? 'video' : 'image', getAccessToken())).id);
       const tagList = tags.split(/[\s,]+/).map((t) => t.replace(/^#/, '').trim()).filter(Boolean).slice(0, 15);
-      const trimmed = kind === 'video' && durationMs > 0 && (trim[0] > 0 || trim[1] < durationMs);
-      const edit: PostEdit | undefined = filter !== 'none' || texts.length || trimmed
-        ? { filter, texts, ...(trimmed ? { trimStartMs: trim[0], trimEndMs: trim[1] } : {}) } : undefined;
+      const whole = durationMs > 0 && segs.length === 1 && segs[0].startMs <= 0 && segs[0].endMs >= durationMs - 50;
+      const cut = kind === 'video' && durationMs > 0 && segs.length > 0 && !whole;
+      const cropped = kind === 'video' && isCropped(crop);
+      const edit: PostEdit | undefined = filter !== 'none' || texts.length || cut || cropped
+        ? { filter, texts, ...(cut ? { segments: segs, trimStartMs: segs[0].startMs, trimEndMs: segs[segs.length - 1].endMs } : {}), ...(cropped ? { crop } : {}) } : undefined;
       await api('/posts', { method: 'POST', body: { kind, caption: caption.trim(), tags: tagList, mediaIds, ...(sound ? { soundId: sound.id, soundVolume: soundVol } : {}), ...(kind === 'video' && sound ? { originalVolume: origVol } : {}), ...(edit ? { edit } : {}), ...(tagged.length ? { products: tagged.map((t) => ({ productId: t.id, ...(t.atMs !== null ? { atMs: t.atMs } : {}) })) } : {}) } });
       haptics.success();
       void qc.invalidateQueries({ queryKey: ['feed'] }); void qc.invalidateQueries({ queryKey: ['userPosts'] });
@@ -96,17 +104,28 @@ export default function Compose() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 30, gap: 20 }}>
         <View style={{ alignSelf: 'flex-start' }}><IconButton icon="close" tone="ink" label="Close" onPress={() => router.back()} /></View>
         <Text variant="title">{kind === 'video' ? 'New video' : 'New photos'}</Text>
+        {kind === 'video' && file ? (
+          <View style={{ gap: 14 }}>
+            <VideoEditor uri={file.uri} durationMs={durationMs} onDuration={(ms) => { setDurationMs(ms); setSegs((c) => (c.length <= 1 && (c[0]?.endMs ?? 0) <= 0 ? [{ startMs: 0, endMs: ms }] : c)); }}
+              segs={segs} onSegs={setSegs} crop={crop} onCrop={setCrop} tool={tool} edit={{ filter, texts }} sound={sound} soundVol={soundVol} origVol={origVol} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {([['cut', 'Cut'], ['crop', 'Crop'], ['music', 'Music'], ['filter', 'Filter'], ['text', 'Text']] as const).map(([id, label]) => <Chip key={id} label={label} selected={tool === id} onPress={() => setTool(id)} />)}
+            </ScrollView>
+            <Press haptic="tap" onPress={() => void pick()} accessibilityRole="button" accessibilityLabel="Choose a different video"><Text variant="small" tone="muted" style={{ textDecorationLine: 'underline' }}>Choose a different video</Text></Press>
+          </View>
+        ) : null}
+        {kind === 'photo' || !file ? (
         <Press haptic="press" onPress={() => void pick()} accessibilityRole="button" accessibilityLabel={kind === 'photo' ? 'Choose photos' : 'Choose a video'} style={{ height: 300, borderRadius: radius.lg, backgroundColor: colors.inkRaised, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-          {file ? (
+          {file && kind === 'photo' ? (
             <>
               <EditLayer edit={{ filter, texts }}><Image source={{ uri: file.uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" /></EditLayer>
-              {kind === 'video' ? <View pointerEvents="none" style={{ position: 'absolute' }}><Icon name="play" size={48} color="#fff" active /></View> : null}
               {files.length > 1 ? <View pointerEvents="none" style={{ position: 'absolute', top: 12, right: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.6)' }}><Text variant="small" style={{ color: '#fff' }}>1 / {files.length}</Text></View> : null}
             </>
           ) : (
             <View style={{ alignItems: 'center', gap: 10 }}><Icon name={kind === 'video' ? 'video' : 'image'} size={34} color="#fff" /><Text variant="bodyStrong">Choose {kind === 'video' ? 'a video' : 'photos'}</Text><Text variant="small" tone="muted">{kind === 'video' ? 'Tap to open your library' : `Pick up to ${MAX_PHOTOS}. Viewers swipe to see them all`}</Text></View>
           )}
         </Press>
+        ) : null}
         {kind === 'photo' && files.length ? (
           <View style={{ gap: 8 }}>
             <Text variant="small" tone="muted">{files.length} photo{files.length > 1 ? 's' : ''}. Hold and drag to reorder. The first one is the cover.</Text>
@@ -120,7 +139,7 @@ export default function Compose() {
         ) : null}
         {file ? (
           <View style={{ gap: 18 }}>
-            <View style={{ gap: 10 }}>
+            {show('music') ? <View style={{ gap: 10 }}>
               <Text variant="heading">Sound</Text>
               <Press haptic="press" onPress={() => setSoundOpen(true)} accessibilityRole="button" accessibilityLabel={sound ? `Sound: ${sound.title}. Change` : 'Add sound'} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.lg, backgroundColor: colors.inkRaised }}>
                 <Icon name="music" size={22} color="#fff" />
@@ -134,25 +153,16 @@ export default function Compose() {
                   {kind === 'video' ? <><Text variant="small" tone="muted">Original sound · {origVol}%</Text><Slider label="Original sound volume" value={origVol} onChange={setOrigVol} /></> : null}
                 </View>
               ) : null}
-            </View>
+            </View> : null}
 
-            {kind === 'video' && durationMs > 0 ? (
-              <View style={{ gap: 2 }}>
-                <Text variant="heading">Trim</Text>
-                <Text variant="small" tone="muted">Start {fmtDuration(trim[0])}   ·   End {fmtDuration(trim[1])}   ·   Length {fmtDuration(trim[1] - trim[0])}</Text>
-                <Slider label="Trim start" value={trim[0]} min={0} max={Math.max(0, durationMs - 1000)} step={100} onChange={(v) => setTrim(([, e]) => [v, Math.max(e, v + 1000)])} />
-                <Slider label="Trim end" value={trim[1]} min={Math.min(1000, durationMs)} max={durationMs} step={100} onChange={(v) => setTrim(([st]) => [Math.min(st, Math.max(0, v - 1000)), v])} />
-              </View>
-            ) : null}
-
-            <View style={{ gap: 10 }}>
+            {show('filter') ? <View style={{ gap: 10 }}>
               <Text variant="heading">Filter</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                 {FILTERS.map((f) => <Chip key={f.id} label={f.label} selected={filter === f.id} onPress={() => { haptics.select(); setFilter(f.id); }} />)}
               </ScrollView>
-            </View>
+            </View> : null}
 
-            <View style={{ gap: 10 }}>
+            {show('text') ? <View style={{ gap: 10 }}>
               <Text variant="heading">Text on {kind === 'video' ? 'video' : files.length > 1 ? 'photos' : 'photo'}</Text>
               <Field label="Words on the picture" value={draft} onChangeText={setDraft} maxLength={80} placeholder="New drop, 20% off" autoCapitalize="sentences" />
               <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
@@ -168,7 +178,7 @@ export default function Compose() {
                   <Press haptic="tap" onPress={() => setTexts((x) => x.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`Remove text ${t.text}`}><Icon name="close" size={18} color={colors.muted} /></Press>
                 </View>
               ))}
-            </View>
+            </View> : null}
           </View>
         ) : null}
         {isMerchant && (mine.data?.items.filter((p) => p.status === 'active').length ?? 0) > 0 ? (
@@ -186,7 +196,7 @@ export default function Compose() {
                   </Press>
                   {t && kind === 'video' && durationMs > 0 ? (
                     <View style={{ paddingHorizontal: 6 }}>
-                      <Text variant="small" tone="muted">{t.atMs === null ? 'Shown the whole time' : `Pinned from ${fmtDuration(t.atMs)}`}   <Text variant="small" onPress={() => setTagged((l) => l.map((x) => (x.id === p.id ? { ...x, atMs: x.atMs === null ? trim[0] : null } : x)))} style={{ textDecorationLine: 'underline' }} accessibilityRole="button">{t.atMs === null ? 'Pin to a moment' : 'Show all the time'}</Text></Text>
+                      <Text variant="small" tone="muted">{t.atMs === null ? 'Shown the whole time' : `Pinned from ${fmtDuration(t.atMs)}`}   <Text variant="small" onPress={() => setTagged((l) => l.map((x) => (x.id === p.id ? { ...x, atMs: x.atMs === null ? segs[0]?.startMs ?? 0 : null } : x)))} style={{ textDecorationLine: 'underline' }} accessibilityRole="button">{t.atMs === null ? 'Pin to a moment' : 'Show all the time'}</Text></Text>
                       {t.atMs !== null ? <Slider label={`Pin time for ${p.title}`} value={t.atMs} min={0} max={Math.max(0, durationMs - 1000)} step={100} onChange={(v) => setTagged((l) => l.map((x) => (x.id === p.id ? { ...x, atMs: v } : x)))} /> : null}
                     </View>
                   ) : null}

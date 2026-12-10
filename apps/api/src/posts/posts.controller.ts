@@ -20,9 +20,13 @@ const createPost = z.object({
   edit: z.object({
     trimStartMs: z.number().int().min(0).max(3_600_000).optional(),
     trimEndMs: z.number().int().min(0).max(3_600_000).optional(),
+    segments: z.array(z.object({ startMs: z.number().int().min(0).max(3_600_000), endMs: z.number().int().min(0).max(3_600_000) })).min(1).max(20).optional(),
+    crop: z.object({ zoom: z.number().min(1).max(4), x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional(),
     filter: z.enum(['none', 'warm', 'cool', 'mono', 'vivid', 'fade', 'noir']).default('none'),
     texts: z.array(z.object({ text: z.string().trim().min(1).max(80), x: z.number().min(0).max(1), y: z.number().min(0).max(1), color: z.string().regex(/^#[0-9a-fA-F]{6}$/), size: z.number().int().min(12).max(64) })).max(8).default([]),
-  }).refine((e) => e.trimStartMs === undefined || e.trimEndMs === undefined || e.trimEndMs - e.trimStartMs >= 1000, 'Keep at least one second').optional(),
+  }).refine((e) => e.trimStartMs === undefined || e.trimEndMs === undefined || e.trimEndMs - e.trimStartMs >= 1000, 'Keep at least one second')
+    .refine((e) => !e.segments || (e.segments.every((g, i) => g.endMs - g.startMs >= 300 && (i === 0 || g.startMs >= e.segments![i - 1].endMs)) && e.segments.reduce((n, g) => n + g.endMs - g.startMs, 0) >= 1000),
+      'Clips must be in order, not overlap, and keep at least one second in total').optional(),
 });
 const tagBody = z.object({ products: z.array(z.object({ productId: z.string().uuid(), atMs: z.number().int().min(0).max(3_600_000).nullish() })).max(6) });
 const commentBody = z.object({ body: z.string().trim().min(1).max(1000), parentId: z.string().uuid().optional() });

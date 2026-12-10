@@ -5,7 +5,7 @@ import { VideoProvider } from '../media/video';
 import { EmbeddingService } from '../search/embedding.service';
 
 export const CTA_KINDS = ['buy', 'book', 'enroll', 'join_event', 'order_food', 'expert'] as const;
-export type PostEdit = { trimStartMs?: number; trimEndMs?: number; filter: string; texts: { text: string; x: number; y: number; color: string; size: number }[] };
+export type PostEdit = { trimStartMs?: number; trimEndMs?: number; segments?: { startMs: number; endMs: number }[]; crop?: { zoom: number; x: number; y: number }; filter: string; texts: { text: string; x: number; y: number; color: string; size: number }[] };
 export type TaggedProduct = { productId: string; atMs?: number | null };
 export type Cta = { kind: (typeof CTA_KINDS)[number]; productId?: string; label?: string };
 
@@ -72,7 +72,7 @@ export class PostsService {
 
     if (input.cta) await this.checkCta(userId, input.cta);
     if (input.soundId && !(await this.db.one(`select 1 from sounds where id = $1`, [input.soundId]))) throw new BadRequestException('That sound is not available');
-    if (input.edit && input.kind !== 'video' && input.edit.trimStartMs !== undefined) throw new BadRequestException('Only videos can be trimmed');
+    if (input.edit && input.kind !== 'video' && (input.edit.trimStartMs !== undefined || input.edit.segments || input.edit.crop)) throw new BadRequestException('Only videos can be cut or cropped');
 
     if (input.products?.length) await this.checkTagged(userId, input.products);
     const allReady = media.every((m) => m.status === 'ready');

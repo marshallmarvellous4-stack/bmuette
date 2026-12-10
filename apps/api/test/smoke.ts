@@ -604,6 +604,13 @@ async function main() {
     const vid3 = await upload(ta, 'video', 'badEdit');
     const badEdit = (edit: unknown, extra: object = {}) => call('POST', '/posts', { token: ta, body: { kind: 'video', mediaIds: [vid3.id], edit, ...extra } });
     ok((await badEdit({ filter: 'bogus', texts: [] })).status === 400, 'an unknown filter is refused');
+    const segOk = await call('POST', '/posts', { token: ta, body: { kind: 'video', caption: 'cut and cropped', tags: ['edit'], mediaIds: [(await upload(ta, 'video', 'segs')).id],
+      edit: { segments: [{ startMs: 0, endMs: 2000 }, { startMs: 4000, endMs: 7000 }], crop: { zoom: 1.5, x: 0.4, y: 0.5 }, filter: 'none', texts: [] } } });
+    ok(segOk.status === 201 && segOk.json.edit.segments.length === 2 && segOk.json.edit.crop.zoom === 1.5, 'cuts and crop are saved with the post');
+    ok((await badEdit({ segments: [{ startMs: 0, endMs: 3000 }, { startMs: 2000, endMs: 5000 }], filter: 'none', texts: [] })).status === 400, 'overlapping clips are refused');
+    ok((await badEdit({ segments: [{ startMs: 0, endMs: 500 }], filter: 'none', texts: [] })).status === 400, 'clips under one second in total are refused');
+    ok((await badEdit({ crop: { zoom: 9, x: 0.5, y: 0.5 }, filter: 'none', texts: [] })).status === 400, 'absurd zoom is refused');
+    ok((await call('POST', '/posts', { token: ta, body: { kind: 'photo', mediaIds: [(await upload(ta, 'image', 'segphoto')).id], edit: { segments: [{ startMs: 0, endMs: 3000 }], filter: 'none', texts: [] } } })).status === 400, 'a photo cannot be cut');
     ok((await badEdit({ trimStartMs: 5000, trimEndMs: 5200, filter: 'none', texts: [] })).status === 400, 'a trim under one second is refused');
     ok((await badEdit({ filter: 'none', texts: [{ text: 'x', x: 2, y: 0.5, color: '#fff', size: 20 }] })).status === 400, 'badEdit text overlay is refused');
     ok((await badEdit({ filter: 'none', texts: [] }, { soundId: '00000000-0000-0000-0000-000000000000' })).status === 400, 'an unknown sound is refused');

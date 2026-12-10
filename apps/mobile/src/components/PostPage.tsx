@@ -11,6 +11,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEvent } from 'expo';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { EditLayer } from './EditLayer';
+import { nextTime, segmentsOf } from '@/lib/segments';
 import { TaggedSheet } from './TaggedSheet';
 import { Avatar, IconButton, Press, Text } from './ui';
 import { downloadLink, recordView, useFollow, useLike } from '@/api/hooks';
@@ -71,11 +72,11 @@ export function PostPage({ post, active, height, bottomInset, topInset, startAt 
   const miniActive = miniPostId !== null;
   const miniIsThis = miniPostId === post.id;
   // Edits are stored with the post (the file is never changed): trim, sound and volumes are applied here while it plays.
-  const trimStart = (post.edit?.trimStartMs ?? 0) / 1000;
-  const trimEnd = post.edit?.trimEndMs ? post.edit.trimEndMs / 1000 : null;
+  const segs = React.useMemo(() => segmentsOf(post.edit), [post.edit]);
+  const trimStart = (segs[0]?.startMs ?? 0) / 1000;
   const player = useVideoPlayer(isVideo ? media!.url! : null, (p) => {
     p.loop = true; p.muted = true; p.volume = post.originalVolume / 100;
-    if (trimStart > 0 || trimEnd) p.timeUpdateEventInterval = 0.2;
+    if (segs.length) p.timeUpdateEventInterval = 0.1;
     const from = Math.max(startAt, trimStart);
     if (from > 0) p.currentTime = from;
   });
@@ -83,12 +84,13 @@ export function PostPage({ post, active, height, bottomInset, topInset, startAt 
   const hasSound = !!post.sound;
   useEffect(() => { void setAudioModeAsync({ playsInSilentMode: true }).catch(() => {}); music.loop = true; music.volume = post.soundVolume / 100; }, [music, post.soundVolume]);
   useEffect(() => {
-    if (!isVideo || (!trimStart && !trimEnd)) return;
+    if (!isVideo || !segs.length) return;
     const sub = player.addListener('timeUpdate', ({ currentTime }) => {
-      if ((trimEnd && currentTime >= trimEnd) || currentTime < trimStart - 0.3) { player.currentTime = trimStart; if (hasSound) void music.seekTo(0); }
+      const r = nextTime(segs, currentTime * 1000);
+      if (r) { player.currentTime = r.to / 1000; if (r.wrapped && hasSound) void music.seekTo(0); }
     });
     return () => sub.remove();
-  }, [isVideo, player, music, trimStart, trimEnd, hasSound]);
+  }, [isVideo, player, music, segs, hasSound]);
   // A product pinned to a moment in the video shows a small tag while that moment plays.
   const tagged = post.products ?? [];
   const timed = tagged.some((t) => t.atMs !== null);
