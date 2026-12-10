@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { EditLayer } from '@/components/EditLayer';
+import { ReorderGrid } from '@/components/ReorderGrid';
 import { Slider } from '@/components/Slider';
 import { SoundSheet } from '@/components/SoundSheet';
 import { Button, Chip, Field, IconButton, Press, Text } from '@/components/ui';
@@ -67,7 +68,7 @@ export default function Compose() {
       return;
     }
     const picked = r.assets.slice(0, room).map((a) => ({ uri: a.uri, mimeType: a.mimeType, width: a.width, height: a.height, fileName: a.fileName }));
-    setFiles((cur) => (addMore ? [...cur, ...picked] : picked).slice(0, MAX_PHOTOS));
+    setFiles((cur) => { const have = new Set(addMore ? cur.map((c) => c.uri) : []); const add = picked.filter((p, i) => !have.has(p.uri) && picked.findIndex((q) => q.uri === p.uri) === i); return (addMore ? [...cur, ...add] : add).slice(0, MAX_PHOTOS); });
   }
 
   async function post() {
@@ -108,18 +109,13 @@ export default function Compose() {
         </Press>
         {kind === 'photo' && files.length ? (
           <View style={{ gap: 8 }}>
-            <Text variant="small" tone="muted">{files.length} photo{files.length > 1 ? 's' : ''}. The first one is the cover.</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-              {files.map((f, i) => (
-                <View key={`${f.uri}-${i}`} style={{ width: 74, height: 98, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.inkRaised }}>
-                  <Image source={{ uri: f.uri }} style={{ flex: 1 }} contentFit="cover" />
-                  <Press haptic="tap" onPress={() => setFiles((l) => l.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`} style={{ position: 'absolute', top: 4, right: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={13} color="#fff" /></Press>
-                </View>
-              ))}
-              {files.length < MAX_PHOTOS ? (
-                <Press haptic="press" onPress={() => void pick(true)} accessibilityRole="button" accessibilityLabel="Add more photos" style={{ width: 74, height: 98, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" size={24} color="#fff" /></Press>
-              ) : null}
-            </ScrollView>
+            <Text variant="small" tone="muted">{files.length} photo{files.length > 1 ? 's' : ''}. Hold and drag to reorder. The first one is the cover.</Text>
+            <ReorderGrid
+              items={files.map((f) => ({ key: f.uri, uri: f.uri }))}
+              onMove={(from, to) => setFiles((l) => { const n = [...l]; const [m] = n.splice(from, 1); n.splice(to, 0, m); return n; })}
+              onRemove={(i) => setFiles((l) => l.filter((_, j) => j !== i))}
+              onAdd={files.length < MAX_PHOTOS ? () => void pick(true) : undefined}
+            />
           </View>
         ) : null}
         {file ? (
