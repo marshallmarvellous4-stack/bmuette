@@ -30,9 +30,6 @@ export default function Login() {
       <Press haptic="tap" onPress={() => router.push('/forgot')} accessibilityRole="link" style={{ alignSelf: 'flex-end', paddingVertical: 4 }}>
         <Text variant="small" tone="muted">Forgot password?</Text>
       </Press>
-      <Press haptic="tap" onPress={() => router.push('/forgot')} accessibilityRole="link" style={{ alignSelf: 'flex-end', paddingVertical: 4 }}>
-        <Text variant="small" tone="muted">Forgot password?</Text>
-      </Press>
       <Button title="Sign in" major loading={busy} onPress={submit} />
       <Press haptic="tap" onPress={() => router.replace('/register')} style={{ alignItems: 'center', padding: 8 }}>
         <Text tone="muted">New here? <Text tone="ink" variant="bodyStrong">Create an account</Text></Text>

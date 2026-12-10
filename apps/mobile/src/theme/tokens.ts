@@ -14,6 +14,8 @@ export const colors = {
   danger: '#FF5A5F',
   success: '#34C77B',
   scrim: 'rgba(0,0,0,0.45)',
+  gold: '#D9B26F', // the one warm accent: used sparingly, for moments that should feel special
+  goldDeep: '#B8893C',
 } as const;
 
 export const radius = { sm: 10, md: 16, lg: 24, xl: 32, pill: 999 } as const;
@@ -35,11 +37,13 @@ export const type = {
   body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, letterSpacing: -0.1 },
   bodyStrong: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21, letterSpacing: -0.1 },
   small: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, letterSpacing: 0 },
+  price: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 26, letterSpacing: -0.5, fontVariant: ['tabular-nums'] as const },
   caption: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, letterSpacing: 0.3 },
 } as const;
 
 export const shadow = {
   card: { shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
+  glow: { shadowColor: '#FFFFFF', shadowOpacity: 0.22, shadowRadius: 18, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
   bar: { shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: 0, height: 14 }, elevation: 16 },
 } as const;
 

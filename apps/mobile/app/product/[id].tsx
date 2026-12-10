@@ -10,7 +10,8 @@ import { useAuth } from '@/state/auth';
 import { openSafetyMenu } from '@/lib/moderation';
 import { useMessageUser } from '@/api/chat';
 import { useSaveSheet } from '@/state/saveSheet';
-import { Avatar, Button, IconButton, Press, Text } from '@/components/ui';
+import { VerifiedBadge } from '@/components/VerifiedBadge';
+import { Avatar, Button, IconButton, Press, Reveal, Text } from '@/components/ui';
 import { api } from '@/api/client';
 import { useProduct, useSimilar } from '@/api/hooks';
 import { Sheet } from '@/components/Sheet';
@@ -99,10 +100,16 @@ export default function ProductScreen() {
         </View>
 
         {/* the white sheet that slides up over the photo */}
-        <View style={{ marginTop: -24, backgroundColor: colors.card, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: 22, gap: 14, ...shadow.card }}>
+        <Reveal style={{ marginTop: -24, backgroundColor: colors.card, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: 22, gap: 14, ...shadow.card }}>
           <Text variant="title" tone="card">{p.title}</Text>
-          <Text variant="heading" tone="card">{formatMoney(priceMinor, p.price.currency)}</Text>
+          <Text variant="price" tone="card">{formatMoney(priceMinor, p.price.currency)}</Text>
           <RatingLine avg={p.rating?.avg ?? 0} count={p.rating?.count ?? 0} />
+          {!isOwn && (p.kind === 'physical' || p.kind === 'food' || p.kind === 'digital') ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: colors.cardSoft }}>
+              <Icon name="lock" size={16} color={colors.textOnCard} />
+              <Text variant="small" tone="card" style={{ flex: 1 }}>Secure payment, and you can follow your order in the app.</Text>
+            </View>
+          ) : null}
           {variants.length ? (
             <View style={{ gap: 8 }}>
               <Text variant="small" tone="mutedCard">Options</Text>
@@ -120,7 +127,7 @@ export default function ProductScreen() {
           <Press haptic="tap" onPress={() => router.push(`/shop/${p.merchant.slug}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar name={p.merchant.shopName} uri={p.merchant.avatarUrl} size={36} />
             <View style={{ flex: 1 }}>
-              <Text variant="bodyStrong" tone="card">{p.merchant.shopName}{p.merchant.verified ? '  ✓' : ''}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Text variant="bodyStrong" tone="card">{p.merchant.shopName}</Text>{p.merchant.verified ? <VerifiedBadge size={15} /> : null}</View>
               <RatingLine avg={p.merchant.rating?.avg ?? 0} count={p.merchant.rating?.count ?? 0} /><Text variant="small" tone="mutedCard">{p.counts.sold} sold</Text>
             </View>
           </Press>
@@ -145,7 +152,7 @@ export default function ProductScreen() {
               </>
             ) : <Text tone="mutedCard">No reviews yet. Buyers can review after they receive it.</Text>}
           </View>
-        </View>
+        </Reveal>
 
         {similar.data?.items.length ? (
           <View style={{ paddingTop: 26 }}>

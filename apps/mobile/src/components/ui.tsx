@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Image, Platform, Pressable, StyleSheet, Text as RNText, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextProps, type ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import { Icon, type IconName } from '@/theme/icons';
 import { triggerHaptic, type HapticKind } from '@/theme/haptics';
 import { colors, fonts, radius, shadow, type as typeScale } from '@/theme/tokens';
@@ -40,7 +40,7 @@ export function Button({ title, onPress, loading, disabled, tone = 'light', majo
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={title}
-      style={[{ height: 54, borderRadius: radius.pill, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, opacity: disabled ? 0.45 : 1 }, tone === 'ghost' && { borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }, style]}
+      style={[{ height: 54, borderRadius: radius.pill, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, opacity: disabled ? 0.45 : 1 }, major && tone === 'light' && !disabled && shadow.glow, tone === 'ghost' && { borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }, style]}
     >
       {loading ? <ActivityIndicator color={fg} /> : (
         <>
@@ -118,6 +118,11 @@ export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
   }, [o]);
   const anim = useAnimatedStyle(() => ({ opacity: o.value }));
   return <Animated.View style={[{ backgroundColor: colors.inkRaised, borderRadius: radius.md }, style, anim]} />;
+}
+
+// ---- Reveal: content settles into place instead of popping in. Give lists an index so they arrive one after another. ----
+export function Reveal({ children, index = 0, style }: { children: React.ReactNode; index?: number; style?: StyleProp<ViewStyle> }) {
+  return <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 70).duration(420).springify().damping(18)} style={style}>{children}</Animated.View>;
 }
 
 export const hairline = StyleSheet.hairlineWidth;

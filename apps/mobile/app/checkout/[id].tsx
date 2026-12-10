@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CodeField } from '@/components/CodeField';
 import { ShippingForm, cleanShipping, emptyShipping, validateShipping } from '@/components/ShippingForm';
 import { Button, IconButton, Press, Text } from '@/components/ui';
+import { Icon } from '@/theme/icons';
 import { ApiError } from '@/api/client';
 import { useProduct } from '@/api/hooks';
 import { buyLines, type Quote } from '@/api/shop';
@@ -78,13 +79,16 @@ export default function Checkout() {
           {q && q.discountMinor > 0 ? <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text tone="muted">Discount</Text><Text tone="muted">−{formatMoney(q.discountMinor, p.price.currency)}</Text></View> : null}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text tone="muted">Total</Text>
-            <Text variant="title">{formatMoney(total, p.price.currency)}</Text>
+            <Text variant="title" style={{ fontVariant: ['tabular-nums'] }}>{formatMoney(total, p.price.currency)}</Text>
           </View>
         </View>
         {message ? <Text tone="muted" accessibilityLiveRegion="polite">{message}</Text> : null}
         {message?.startsWith('When your payment') ? <Button title="View my orders" tone="ghost" onPress={() => router.replace('/orders')} /> : null}
         <Button title={`Pay ${formatMoney(total, p.price.currency)}`} major loading={busy} onPress={pay} />
-        <Text variant="small" tone="muted" style={{ textAlign: 'center' }}>You pay on a secure page run by {p.price.currency === 'NGN' ? 'Flutterwave' : 'Stripe'}. BMUETTE never sees your card.</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <Icon name="lock" size={14} color={colors.gold} />
+          <Text variant="small" tone="muted" style={{ flexShrink: 1, textAlign: 'center' }}>You pay on a secure page run by {p.price.currency === 'NGN' ? 'Flutterwave' : 'Stripe'}. BMUETTE never sees your card.</Text>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );

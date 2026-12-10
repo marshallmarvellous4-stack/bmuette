@@ -4,7 +4,7 @@ import { FlashList } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Illustration, LoadingMark } from '@/components/Illustrations';
 import { ProductCard } from '@/components/ProductCard';
-import { Text } from '@/components/ui';
+import { Reveal, Text } from '@/components/ui';
 import { CategoryTile, CATEGORY_STYLE, Rail } from '@/components/MarketBits';
 import { useMarket, useSearch } from '@/api/hooks';
 import { useCartCount } from '@/api/shop';
@@ -79,8 +79,8 @@ export default function Market() {
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10, paddingBottom: 18 }}>
                 {CATEGORIES.map((c) => <CategoryTile key={c} id={c} photo={photoFor(c)} selected={category === c} onPress={() => setCategory(category === c ? null : c)} />)}
               </ScrollView>
-              {home ? <Rail title="Hungry? Order food" subtitle="Hot meals and snacks from shops near you" items={(foods.data ?? []).slice(0, 10)} onSeeAll={() => setCategory('food')} /> : null}
-              {home ? <Rail title="Shop trending" items={[...all].sort((a, b) => b.counts.sold + b.counts.saves - (a.counts.sold + a.counts.saves)).slice(0, 10)} /> : null}
+              {home ? <Reveal index={0}><Rail title="Hungry? Order food" subtitle="Hot meals and snacks from shops near you" items={(foods.data ?? []).slice(0, 10)} onSeeAll={() => setCategory('food')} /></Reveal> : null}
+              {home ? <Reveal index={1}><Rail title="Shop trending" items={[...all].sort((a, b) => b.counts.sold + b.counts.saves - (a.counts.sold + a.counts.saves)).slice(0, 10)} /></Reveal> : null}
               <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
                 <Text variant="heading">{category ? CATEGORY_STYLE[category]?.label ?? 'Shop' : 'More ideas'}</Text>
               </View>

@@ -10,7 +10,7 @@ function resolveBase(): string {
   if (Platform.OS === 'android') url = url.replace('//localhost', '//10.0.2.2'); // Android emulator's name for your computer
   url = url.replace(/\/$/, '');
   // A release build never talks to the server over plain http, so passwords and tokens cannot be read on the way.
-  if (!__DEV__ && url.startsWith('http://')) url = url.replace('http://', 'https://');
+  if (!__DEV__ && url.startsWith('http://') && !/^http:\/\/(localhost|127\.0\.0\.1)([:/]|$)/.test(url)) url = url.replace('http://', 'https://');
   return url;
 }
 export const API_URL = resolveBase();
