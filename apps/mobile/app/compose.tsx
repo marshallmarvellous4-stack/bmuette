@@ -21,13 +21,16 @@ import { haptics } from '@/theme/haptics';
 import { Icon } from '@/theme/icons';
 import { colors, radius } from '@/theme/tokens';
 
+const MAX_PHOTOS = 10;
+
 export default function Compose() {
   const { kind: kindParam, tag: tagParam } = useLocalSearchParams<{ kind?: string; tag?: string }>();
   const kind: 'video' | 'photo' = kindParam === 'photo' ? 'photo' : 'video';
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
-  const [file, setFile] = useState<PickedFile | null>(null);
+  const [files, setFiles] = useState<PickedFile[]>([]);
+  const file = files[0] ?? null;
   const [caption, setCaption] = useState('');
   const [tags, setTags] = useState(tagParam ? String(tagParam).replace(/[^\p{L}\p{N}_]/gu, '') : '');
   const [durationMs, setDurationMs] = useState(0);
@@ -47,27 +50,37 @@ export default function Compose() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function pick() {
+  async function pick(addMore = false) {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) { haptics.warning(); return setError('Allow photo access in Settings to choose a file.'); }
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: kind === 'video' ? ['videos'] : ['images'], quality: 0.85, videoMaxDuration: 180 });
-    if (r.canceled || !r.assets[0]) return;
-    const a = r.assets[0];
+    const room = MAX_PHOTOS - (addMore ? files.length : 0);
+    if (kind === 'photo' && room <= 0) { haptics.warning(); return setError(`You can post up to ${MAX_PHOTOS} photos at once.`); }
+    const r = await ImagePicker.launchImageLibraryAsync(kind === 'video'
+      ? { mediaTypes: ['videos'], quality: 0.85, videoMaxDuration: 180 }
+      : { mediaTypes: ['images'], quality: 0.85, allowsMultipleSelection: true, selectionLimit: room, orderedSelection: true });
+    if (r.canceled || !r.assets.length) return;
     haptics.select(); setError(null);
-    const d = Math.round(a.duration ?? 0); setDurationMs(d); setTrim([0, d]);
-    setFile({ uri: a.uri, mimeType: a.mimeType, width: a.width, height: a.height, fileName: a.fileName });
+    if (kind === 'video') {
+      const a = r.assets[0];
+      const d = Math.round(a.duration ?? 0); setDurationMs(d); setTrim([0, d]);
+      setFiles([{ uri: a.uri, mimeType: a.mimeType, width: a.width, height: a.height, fileName: a.fileName }]);
+      return;
+    }
+    const picked = r.assets.slice(0, room).map((a) => ({ uri: a.uri, mimeType: a.mimeType, width: a.width, height: a.height, fileName: a.fileName }));
+    setFiles((cur) => (addMore ? [...cur, ...picked] : picked).slice(0, MAX_PHOTOS));
   }
 
   async function post() {
-    if (!file) return;
+    if (!files.length) return;
     setBusy(true); setError(null);
     try {
-      const media = await uploadMedia(file, kind === 'video' ? 'video' : 'image', getAccessToken());
+      const mediaIds: string[] = [];
+      for (const f of files) mediaIds.push((await uploadMedia(f, kind === 'video' ? 'video' : 'image', getAccessToken())).id);
       const tagList = tags.split(/[\s,]+/).map((t) => t.replace(/^#/, '').trim()).filter(Boolean).slice(0, 15);
       const trimmed = kind === 'video' && durationMs > 0 && (trim[0] > 0 || trim[1] < durationMs);
       const edit: PostEdit | undefined = filter !== 'none' || texts.length || trimmed
         ? { filter, texts, ...(trimmed ? { trimStartMs: trim[0], trimEndMs: trim[1] } : {}) } : undefined;
-      await api('/posts', { method: 'POST', body: { kind, caption: caption.trim(), tags: tagList, mediaIds: [media.id], ...(sound ? { soundId: sound.id, soundVolume: soundVol } : {}), ...(kind === 'video' && sound ? { originalVolume: origVol } : {}), ...(edit ? { edit } : {}), ...(tagged.length ? { products: tagged.map((t) => ({ productId: t.id, ...(t.atMs !== null ? { atMs: t.atMs } : {}) })) } : {}) } });
+      await api('/posts', { method: 'POST', body: { kind, caption: caption.trim(), tags: tagList, mediaIds, ...(sound ? { soundId: sound.id, soundVolume: soundVol } : {}), ...(kind === 'video' && sound ? { originalVolume: origVol } : {}), ...(edit ? { edit } : {}), ...(tagged.length ? { products: tagged.map((t) => ({ productId: t.id, ...(t.atMs !== null ? { atMs: t.atMs } : {}) })) } : {}) } });
       haptics.success();
       void qc.invalidateQueries({ queryKey: ['feed'] }); void qc.invalidateQueries({ queryKey: ['userPosts'] });
       router.back();
@@ -81,17 +94,34 @@ export default function Compose() {
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.ink }}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 30, gap: 20 }}>
         <View style={{ alignSelf: 'flex-start' }}><IconButton icon="close" tone="ink" label="Close" onPress={() => router.back()} /></View>
-        <Text variant="title">{kind === 'video' ? 'New video' : 'New photo'}</Text>
-        <Press haptic="press" onPress={pick} accessibilityRole="button" accessibilityLabel="Choose a file" style={{ height: 300, borderRadius: radius.lg, backgroundColor: colors.inkRaised, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <Text variant="title">{kind === 'video' ? 'New video' : 'New photos'}</Text>
+        <Press haptic="press" onPress={() => void pick()} accessibilityRole="button" accessibilityLabel={kind === 'photo' ? 'Choose photos' : 'Choose a video'} style={{ height: 300, borderRadius: radius.lg, backgroundColor: colors.inkRaised, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
           {file ? (
             <>
               <EditLayer edit={{ filter, texts }}><Image source={{ uri: file.uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" /></EditLayer>
               {kind === 'video' ? <View pointerEvents="none" style={{ position: 'absolute' }}><Icon name="play" size={48} color="#fff" active /></View> : null}
+              {files.length > 1 ? <View pointerEvents="none" style={{ position: 'absolute', top: 12, right: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.6)' }}><Text variant="small" style={{ color: '#fff' }}>1 / {files.length}</Text></View> : null}
             </>
           ) : (
-            <View style={{ alignItems: 'center', gap: 10 }}><Icon name={kind === 'video' ? 'video' : 'image'} size={34} color="#fff" /><Text variant="bodyStrong">Choose {kind === 'video' ? 'a video' : 'a photo'}</Text><Text variant="small" tone="muted">Tap to open your library</Text></View>
+            <View style={{ alignItems: 'center', gap: 10 }}><Icon name={kind === 'video' ? 'video' : 'image'} size={34} color="#fff" /><Text variant="bodyStrong">Choose {kind === 'video' ? 'a video' : 'photos'}</Text><Text variant="small" tone="muted">{kind === 'video' ? 'Tap to open your library' : `Pick up to ${MAX_PHOTOS}. Viewers swipe to see them all`}</Text></View>
           )}
         </Press>
+        {kind === 'photo' && files.length ? (
+          <View style={{ gap: 8 }}>
+            <Text variant="small" tone="muted">{files.length} photo{files.length > 1 ? 's' : ''}. The first one is the cover.</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+              {files.map((f, i) => (
+                <View key={`${f.uri}-${i}`} style={{ width: 74, height: 98, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.inkRaised }}>
+                  <Image source={{ uri: f.uri }} style={{ flex: 1 }} contentFit="cover" />
+                  <Press haptic="tap" onPress={() => setFiles((l) => l.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`} style={{ position: 'absolute', top: 4, right: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={13} color="#fff" /></Press>
+                </View>
+              ))}
+              {files.length < MAX_PHOTOS ? (
+                <Press haptic="press" onPress={() => void pick(true)} accessibilityRole="button" accessibilityLabel="Add more photos" style={{ width: 74, height: 98, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" size={24} color="#fff" /></Press>
+              ) : null}
+            </ScrollView>
+          </View>
+        ) : null}
         {file ? (
           <View style={{ gap: 18 }}>
             <View style={{ gap: 10 }}>
@@ -127,7 +157,7 @@ export default function Compose() {
             </View>
 
             <View style={{ gap: 10 }}>
-              <Text variant="heading">Text on {kind === 'video' ? 'video' : 'photo'}</Text>
+              <Text variant="heading">Text on {kind === 'video' ? 'video' : files.length > 1 ? 'photos' : 'photo'}</Text>
               <Field label="Words on the picture" value={draft} onChangeText={setDraft} maxLength={80} placeholder="New drop, 20% off" autoCapitalize="sentences" />
               <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
                 {TEXT_COLORS.map((c) => <Press key={c} haptic="select" onPress={() => setDraftColor(c)} accessibilityRole="button" accessibilityLabel={`Text colour ${c}`} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c, borderWidth: draftColor === c ? 3 : 1, borderColor: draftColor === c ? '#888' : 'rgba(255,255,255,0.3)' }}><View /></Press>)}

@@ -100,6 +100,7 @@ export function ProfileView({ username, own, onBack }: { username: string; own?:
             <Press haptic="tap" scaleTo={0.97} onPress={() => router.push(`/post/${item.id}`)} accessibilityLabel={item.caption || 'Open post'} style={{ width: tile, height: Math.round(tile * 1.35), margin: 0.5, backgroundColor: colors.inkRaised }}>
               {m?.thumbUrl || m?.url ? <Image source={{ uri: (m.thumbUrl ?? m.url)! }} style={{ flex: 1 }} contentFit="cover" /> : null}
               {item.kind === 'video' ? <View style={{ position: 'absolute', top: 6, right: 6 }}><Icon name="play" size={16} color="#fff" active /></View> : null}
+      {item.kind === 'photo' && item.media.length > 1 ? <View style={{ position: 'absolute', top: 6, right: 6 }}><Icon name="grid" size={15} color="#fff" active /></View> : null}
             </Press>
           );
         }}

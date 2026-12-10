@@ -183,6 +183,11 @@ async function main() {
     const mug = await call('POST', '/products', { token: ta, body: { title: 'Ceramic Mug', kind: 'physical', priceMinor: 250000, currency: 'NGN', stock: 10, category: 'Home', tags: ['kitchen'], mediaIds: [(await upload(ta, 'image', 'mug')).id] } });
     ok(mug.status === 201, 'second product');
     ok((await call('POST', '/products', { token: ta, body: { title: 'Yen Thing', kind: 'physical', priceMinor: 100, currency: 'JPY', mediaIds: [pimg.id] } })).status === 400, 'unsupported currency rejected');
+    const mpA = await upload(ta, 'image', 'multi-a'), mpB = await upload(ta, 'image', 'multi-b'), mpC = await upload(ta, 'image', 'multi-c');
+    const multi = await call('POST', '/posts', { token: ta, body: { kind: 'photo', caption: 'Swipe me', tags: ['multi'], mediaIds: [mpB.id, mpA.id, mpC.id] } });
+    ok(multi.status === 201 && Array.isArray(multi.json.media) && multi.json.media.length === 3, 'a photo post can hold several photos');
+    ok(multi.json.media?.map((m: any) => m.id).join() === [mpB.id, mpA.id, mpC.id].join(), 'photos keep the order they were chosen in');
+    ok((await call('POST', '/posts', { token: ta, body: { kind: 'photo', mediaIds: Array.from({ length: 11 }, () => mpA.id) } })).status === 400, 'more than 10 photos is rejected');
     const cta = await call('POST', '/posts', { token: ta, body: { kind: 'photo', caption: 'Shop the look', tags: ['sneakers'], mediaIds: [(await upload(ta, 'image', 'look')).id], cta: { kind: 'buy', productId: prod.json.id, label: 'Buy now' } } });
     ok(cta.status === 201 && cta.json.cta.productId === prod.json.id, 'post with a Buy action');
     ok((await call('POST', '/posts', { token: ta, body: { kind: 'photo', mediaIds: [(await upload(ta, 'image', 'look2')).id], cta: { kind: 'book', productId: prod.json.id } } })).status === 400, 'a Book action cannot point at a physical product');

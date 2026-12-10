@@ -15,6 +15,7 @@ export function PostTile({ post, size }: { post: Post; size: number }) {
     <Press haptic="tap" scaleTo={0.97} onPress={() => router.push(`/post/${post.id}`)} accessibilityLabel={post.caption || 'Open post'} style={{ width: size, height: Math.round(size * 1.35), margin: 0.5, backgroundColor: colors.inkRaised }}>
       {m?.thumbUrl || m?.url ? <Image source={{ uri: (m.thumbUrl ?? m.url)! }} style={{ flex: 1 }} contentFit="cover" /> : null}
       {post.kind === 'video' ? <View style={{ position: 'absolute', top: 6, right: 6 }}><Icon name="play" size={16} color="#fff" active /></View> : null}
+      {post.kind === 'photo' && post.media.length > 1 ? <View style={{ position: 'absolute', top: 6, right: 6 }}><Icon name="grid" size={15} color="#fff" active /></View> : null}
     </Press>
   );
 }

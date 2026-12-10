@@ -1,7 +1,7 @@
 import { openExternal } from '@/lib/safeUrl';
 import React, { useEffect, useRef } from 'react';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
-import { Platform, StyleSheet, View } from 'react-native';
+import { FlatList, Platform, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { Image } from 'expo-image';
@@ -53,6 +53,8 @@ export function PostPage({ post, active, height, bottomInset, topInset, startAt 
   const block = useBlock();
   const del = useDeletePost();
   const media = post.media[0];
+  const photos = post.kind === 'photo' ? post.media.filter((m) => !!m.url) : [];
+  const [slide, setSlide] = React.useState(0);
   const isVideo = post.kind === 'video' && !!media?.url;
   const [muted, setMuted] = React.useState(Platform.OS === 'web'); // sound is on by default on phones; browsers only allow it after a tap
   const [paused, setPaused] = React.useState(false);
@@ -176,9 +178,11 @@ export function PostPage({ post, active, height, bottomInset, topInset, startAt 
     <View style={{ height, backgroundColor: colors.ink }}>
       <GestureDetector gesture={taps}>
         <View style={StyleSheet.absoluteFill}>
-          <EditLayer edit={post.edit}>
+          <EditLayer edit={photos.length > 1 ? null : post.edit}>
             {isVideo ? (
               <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />
+            ) : photos.length > 1 ? (
+              <Carousel photos={photos} edit={post.edit} onIndex={setSlide} />
             ) : media?.url ? (
               <Image source={{ uri: media.url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
             ) : null}
@@ -187,6 +191,11 @@ export function PostPage({ post, active, height, bottomInset, topInset, startAt 
           <Animated.View pointerEvents="none" style={[styles.burst, burstStyle]}>
             <Icon name="heart" size={110} color="#fff" active />
           </Animated.View>
+          {photos.length > 1 ? (
+            <View pointerEvents="none" style={[styles.dots, { bottom: bottomInset + 150, opacity: clear ? 0 : 1 }]} accessible accessibilityLabel={`Photo ${slide + 1} of ${photos.length}`}>
+              {photos.map((_, i) => <View key={i} style={{ width: i === slide ? 18 : 6, height: 6, borderRadius: 3, backgroundColor: i === slide ? '#fff' : 'rgba(255,255,255,0.45)' }} />)}
+            </View>
+          ) : null}
           {paused && isVideo ? (
             <View pointerEvents="none" style={styles.pauseBadge}><Icon name="play" size={34} color="#fff" active /></View>
           ) : null}
@@ -253,7 +262,34 @@ export function PostPage({ post, active, height, bottomInset, topInset, startAt 
   );
 }
 
+// Several photos in one post: swipe sideways to see them all. Each photo carries the post's filter and text.
+function Carousel({ photos, edit, onIndex }: { photos: Post['media']; edit: Post['edit']; onIndex: (i: number) => void }) {
+  const [w, setW] = React.useState(0);
+  return (
+    <View style={StyleSheet.absoluteFill} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w > 0 ? (
+        <FlatList
+          data={photos}
+          horizontal
+          pagingEnabled
+          nestedScrollEnabled
+          showsHorizontalScrollIndicator={false}
+          keyExtractor={(m, i) => `${m.id ?? m.url}-${i}`}
+          getItemLayout={(_d, i) => ({ length: w, offset: w * i, index: i })}
+          onMomentumScrollEnd={(e) => onIndex(Math.round(e.nativeEvent.contentOffset.x / w))}
+          renderItem={({ item }) => (
+            <View style={{ width: w, height: '100%' }}>
+              <EditLayer edit={edit}><Image source={{ uri: item.url! }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} /></EditLayer>
+            </View>
+          )}
+        />
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  dots: { position: 'absolute', left: 0, right: 84, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5 },
   rail: { position: 'absolute', right: 12, alignItems: 'center', gap: 16 },
   railBtn: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
   followBadge: { position: 'absolute', bottom: -9, width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
